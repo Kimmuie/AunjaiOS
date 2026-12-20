@@ -104,7 +104,6 @@ Responsibilities:
 - Payment
 - Receipt
 - Commission
-- LoyaltyAccount
 - LoyaltyTransaction
 
 ### Database Conventions

@@ -10,10 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("ef44ae7b-99d1-46f9-a673-64a2eefc71e0")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("AunjaiOS.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3fe9edf133ad2421b967855eb6c5a0a1ad2e22c1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ff6e7c625b18bbe24763cfbf9cc5f74e70413445")]
 [assembly: System.Reflection.AssemblyProductAttribute("AunjaiOS.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AunjaiOS.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
