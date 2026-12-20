@@ -24,6 +24,22 @@
           "build/Microsoft.AspNetCore.OpenApi.targets": {}
         }
       },
+      "Microsoft.Extensions.DependencyInjection.Abstractions/11.0.1": {
+        "type": "package",
+        "compile": {
+          "lib/net10.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
+            "related": ".xml"
+          }
+        },
+        "build": {
+          "buildTransitive/net10.0/_._": {}
+        }
+      },
       "Microsoft.OpenApi/2.13.0": {
         "type": "package",
         "compile": {
@@ -35,6 +51,44 @@
           "lib/net8.0/Microsoft.OpenApi.dll": {
             "related": ".pdb;.xml"
           }
+        }
+      },
+      "AunjaiOS.Application/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "AunjaiOS.Domain": "1.0.0",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1"
+        },
+        "compile": {
+          "bin/placeholder/AunjaiOS.Application.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/AunjaiOS.Application.dll": {}
+        }
+      },
+      "AunjaiOS.Domain/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "compile": {
+          "bin/placeholder/AunjaiOS.Domain.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/AunjaiOS.Domain.dll": {}
+        }
+      },
+      "AunjaiOS.Infrastructure/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "AunjaiOS.Application": "1.0.0",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1"
+        },
+        "compile": {
+          "bin/placeholder/AunjaiOS.Infrastructure.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/AunjaiOS.Infrastructure.dll": {}
         }
       }
     }
@@ -58,6 +112,35 @@
         "microsoft.aspnetcore.openapi.nuspec"
       ]
     },
+    "Microsoft.Extensions.DependencyInjection.Abstractions/11.0.1": {
+      "sha512": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig==",
+      "type": "package",
+      "path": "microsoft.extensions.dependencyinjection.abstractions/11.0.1",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "Icon.png",
+        "PACKAGE.md",
+        "THIRD-PARTY-NOTICES.TXT",
+        "buildTransitive/net10.0/_._",
+        "buildTransitive/net461/Microsoft.Extensions.DependencyInjection.Abstractions.targets",
+        "buildTransitive/net462/_._",
+        "buildTransitive/netcoreapp2.0/Microsoft.Extensions.DependencyInjection.Abstractions.targets",
+        "lib/net10.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+        "lib/net10.0/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
+        "lib/net11.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+        "lib/net11.0/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
+        "lib/net462/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+        "lib/net462/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
+        "lib/netstandard2.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+        "lib/netstandard2.0/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
+        "lib/netstandard2.1/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+        "lib/netstandard2.1/Microsoft.Extensions.DependencyInjection.Abstractions.xml",
+        "microsoft.extensions.dependencyinjection.abstractions.11.0.1.nupkg.sha512",
+        "microsoft.extensions.dependencyinjection.abstractions.nuspec",
+        "useSharedDesignerContext.txt"
+      ]
+    },
     "Microsoft.OpenApi/2.13.0": {
       "sha512": "wavlgBYnn7uU/ZGhFHNl0UlDOlwz+6KRduKkqdCCbfxxANaQ1rmBpETVGdwXanAM6twQOxsvI3CBEGF4OScbeQ==",
       "type": "package",
@@ -75,10 +158,27 @@
         "microsoft.openapi.2.13.0.nupkg.sha512",
         "microsoft.openapi.nuspec"
       ]
+    },
+    "AunjaiOS.Application/1.0.0": {
+      "type": "project",
+      "path": "../AunjaiOS.Application/AunjaiOS.Application.csproj",
+      "msbuildProject": "../AunjaiOS.Application/AunjaiOS.Application.csproj"
+    },
+    "AunjaiOS.Domain/1.0.0": {
+      "type": "project",
+      "path": "../AunjaiOS.Domain/AunjaiOS.Domain.csproj",
+      "msbuildProject": "../AunjaiOS.Domain/AunjaiOS.Domain.csproj"
+    },
+    "AunjaiOS.Infrastructure/1.0.0": {
+      "type": "project",
+      "path": "../AunjaiOS.Infrastructure/AunjaiOS.Infrastructure.csproj",
+      "msbuildProject": "../AunjaiOS.Infrastructure/AunjaiOS.Infrastructure.csproj"
     }
   },
   "projectFileDependencyGroups": {
     "net10.0": [
+      "AunjaiOS.Application >= 1.0.0",
+      "AunjaiOS.Infrastructure >= 1.0.0",
       "Microsoft.AspNetCore.OpenApi >= 10.0.16"
     ]
   },
@@ -107,7 +207,14 @@
         "net10.0": {
           "framework": "net10.0",
           "targetAlias": "net10.0",
-          "projectReferences": {}
+          "projectReferences": {
+            "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\AunjaiOS.Application.csproj": {
+              "projectPath": "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\AunjaiOS.Application.csproj"
+            },
+            "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Infrastructure\\AunjaiOS.Infrastructure.csproj": {
+              "projectPath": "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Infrastructure\\AunjaiOS.Infrastructure.csproj"
+            }
+          }
         }
       },
       "warningProperties": {

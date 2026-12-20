@@ -2,5 +2,8 @@
   <Folder Name="/backend/" />
   <Folder Name="/backend/src/">
     <Project Path="backend/src/AunjaiOS.Api/AunjaiOS.Api.csproj" />
+    <Project Path="backend/src/AunjaiOS.Application/AunjaiOS.Application.csproj" />
+    <Project Path="backend/src/AunjaiOS.Domain/AunjaiOS.Domain.csproj" />
+    <Project Path="backend/src/AunjaiOS.Infrastructure/AunjaiOS.Infrastructure.csproj" />
   </Folder>
 </Solution>

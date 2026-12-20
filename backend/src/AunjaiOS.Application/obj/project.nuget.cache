@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "atDT1CBobhU=",
+  "success": true,
+  "projectFilePath": "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\AunjaiOS.Application.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Pranchayut Netsawang\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\11.0.1\\microsoft.extensions.dependencyinjection.abstractions.11.0.1.nupkg.sha512"
+  ],
+  "logs": []
+}
