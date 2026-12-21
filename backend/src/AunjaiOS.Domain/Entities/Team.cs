@@ -1,12 +1,11 @@
-using AunjaiOS.Domain.Common;
-
+// Team.cs
 namespace AunjaiOS.Domain.Entities;
 
 public class Team : BaseEntity
 {
-    public string Name { get; set; } = string.Empty;     // "ทีม A"
-    public string? VehiclePlate { get; set; }
-    public string? VehicleModel { get; set; }
+    public string TeamName { get; set; } = string.Empty;
+    public string? VehicleUsed { get; set; }
 
-    public ICollection<Technician> Technicians { get; set; } = new List<Technician>();
+    public ICollection<TeamMember> Members { get; set; } = new List<TeamMember>();
+    public ICollection<TeamEquipmentStatus> EquipmentStatuses { get; set; } = new List<TeamEquipmentStatus>();
 }

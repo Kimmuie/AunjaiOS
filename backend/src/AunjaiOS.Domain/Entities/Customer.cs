@@ -1,17 +1,17 @@
-using AunjaiOS.Domain.Common;
-using AunjaiOS.Domain.Enums;
-
+// Customer.cs
 namespace AunjaiOS.Domain.Entities;
 
 public class Customer : BaseEntity
 {
-    public string Code { get; set; } = string.Empty;   // e.g. CUS-00001 (generation comes later)
+    public string Code { get; set; } = string.Empty;      // CUS-00001 (generation comes later)
     public string Name { get; set; } = string.Empty;
     public CustomerType Type { get; set; }
-    public string Phone { get; set; } = string.Empty;
-    public string? LineId { get; set; }                // "?" = nullable/optional
+    public string? TaxId { get; set; }
+    public string? CompanyAddress { get; set; }
+    public string? LineId { get; set; }
     public string? Facebook { get; set; }
+    public string ContactPhone { get; set; } = string.Empty;
+    public string? Notes { get; set; }
 
-    // One customer -> many addresses (matches your customer page).
-    public ICollection<CustomerAddress> Addresses { get; set; } = new List<CustomerAddress>();
+    public ICollection<CustomerPlace> Places { get; set; } = new List<CustomerPlace>();
 }

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AunjaiOS.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6b1cd1337d9490b2812cc5cb3ab44be473c83fa0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+728c3614df45a7a24da019499217b5c5d8468c7a")]
 [assembly: System.Reflection.AssemblyProductAttribute("AunjaiOS.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AunjaiOS.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

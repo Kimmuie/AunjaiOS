@@ -3,14 +3,35 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AunjaiOS.Application.Common.Interfaces;
 
-/// What the application needs from "a database". Use cases depend on THIS,
-/// never on the concrete PostgreSQL class in Infrastructure.
 public interface IApplicationDbContext
 {
-    DbSet<Customer> Customers { get; }
-    DbSet<CustomerAddress> CustomerAddresses { get; }
+    // People & teams
+    DbSet<User> Users { get; }
+    DbSet<UserExpense> UserExpenses { get; }
+    DbSet<EquipmentItem> EquipmentItems { get; }
     DbSet<Team> Teams { get; }
-    DbSet<Technician> Technicians { get; }
+    DbSet<TeamMember> TeamMembers { get; }
+    DbSet<TeamEquipmentStatus> TeamEquipmentStatuses { get; }
+
+    // Customers & promotions
+    DbSet<Customer> Customers { get; }
+    DbSet<CustomerPlace> CustomerPlaces { get; }
+    DbSet<Promotion> Promotions { get; }
+    DbSet<PromotionClaim> PromotionClaims { get; }
+
+    // Catalog & jobs
+    DbSet<Service> Services { get; }
+    DbSet<ServiceTier> ServiceTiers { get; }
+    DbSet<Job> Jobs { get; }
+    DbSet<JobItem> JobItems { get; }
+    DbSet<JobCostAdjustment> JobCostAdjustments { get; }
+
+    // Commissions & ledger
+    DbSet<CommissionRun> CommissionRuns { get; }
+    DbSet<CommissionLine> CommissionLines { get; }
+    DbSet<LedgerCategory> LedgerCategories { get; }
+    DbSet<LedgerItem> LedgerItems { get; }
+    DbSet<LedgerEntry> LedgerEntries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
