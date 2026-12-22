@@ -1,15 +1,37 @@
 using AunjaiOS.Domain.Entities;
 using AunjaiOS.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using AunjaiOS.Application.Common.Interfaces;
+using Microsoft.Extensions.Configuration;
 
 namespace AunjaiOS.Infrastructure.Persistence;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(ApplicationDbContext db)
+    public static async Task SeedAsync(ApplicationDbContext db, IPasswordService passwords, IConfiguration config)
     {
+        await SeedOwnerAsync(db, passwords, config);
         await SeedEquipmentAsync(db);
         await SeedPricingAsync(db);
+    }
+
+    private static async Task SeedOwnerAsync(ApplicationDbContext db, IPasswordService passwords, IConfiguration config)
+    {
+        if (await db.Users.AnyAsync(u => u.Role == UserRole.Owner)) return;
+
+        var email = config["Seed:OwnerEmail"];
+        var password = config["Seed:OwnerPassword"];
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password)) return;   // not configured: skip
+
+        db.Users.Add(new User
+        {
+            FullName = config["Seed:OwnerName"] ?? "Owner",
+            Email = email.Trim().ToLowerInvariant(),
+            Phone = config["Seed:OwnerPhone"] ?? "0000000000",
+            Role = UserRole.Owner,
+            PasswordHash = passwords.Hash(password)
+        });
+        await db.SaveChangesAsync();
     }
 
     private static async Task SeedEquipmentAsync(ApplicationDbContext db)

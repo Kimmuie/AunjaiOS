@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AunjaiOS.Infrastructure")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+728c3614df45a7a24da019499217b5c5d8468c7a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a5489a581c65d3f9849075d2cffa91f603a265f3")]
 [assembly: System.Reflection.AssemblyProductAttribute("AunjaiOS.Infrastructure")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AunjaiOS.Infrastructure")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

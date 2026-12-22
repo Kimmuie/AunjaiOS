@@ -5,6 +5,7 @@ public class User : BaseEntity
 {
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    public string? PasswordHash { get; set; }   // never the password itself
     public string Phone { get; set; } = string.Empty;
     public UserRole Role { get; set; } = UserRole.Awaiting;
     public string? AvatarUrl { get; set; }

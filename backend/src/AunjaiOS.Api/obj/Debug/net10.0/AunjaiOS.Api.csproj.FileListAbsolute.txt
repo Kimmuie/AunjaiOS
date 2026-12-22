@@ -128,3 +128,12 @@ c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\ru\Microsoft.CodeA
 c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
 c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
 c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
+c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\Microsoft.Bcl.Cryptography.dll
+c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\Microsoft.IdentityModel.Abstractions.dll
+c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\Microsoft.IdentityModel.JsonWebTokens.dll
+c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\Microsoft.IdentityModel.Logging.dll
+c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.dll
+c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
+c:\GitHub\AunjaiOS\backend\src\AunjaiOS.Api\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll

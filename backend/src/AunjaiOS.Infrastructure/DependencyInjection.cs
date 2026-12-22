@@ -1,4 +1,5 @@
 using AunjaiOS.Application.Common.Interfaces;
+using AunjaiOS.Infrastructure.Authentication;
 using AunjaiOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -15,11 +16,12 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is missing.");
 
         services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseNpgsql(connectionString)
-                   .UseSnakeCaseNamingConvention());
-
-        // When someone asks for IApplicationDbContext, hand them the same ApplicationDbContext.
+            options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention());
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
+
+        services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
+        services.AddSingleton<IPasswordService, PasswordService>();   // stateless, so one instance is fine
+        services.AddSingleton<ITokenService, JwtTokenService>();
 
         return services;
     }

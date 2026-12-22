@@ -34,6 +34,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<LedgerCategory> LedgerCategories => Set<LedgerCategory>();
     public DbSet<LedgerItem> LedgerItems => Set<LedgerItem>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     // Defaults for the WHOLE model. Specific properties can still override these.
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
