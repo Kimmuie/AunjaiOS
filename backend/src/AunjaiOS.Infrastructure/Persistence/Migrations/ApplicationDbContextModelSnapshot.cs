@@ -22,10 +22,11 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("customer_code_seq");
+
             modelBuilder.Entity("AunjaiOS.Domain.Entities.CommissionLine", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -99,7 +100,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.CommissionRun", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -161,7 +161,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.Customer", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -240,7 +239,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.CustomerPlace", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -302,7 +300,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.EquipmentItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -340,7 +337,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.Job", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -436,7 +432,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.JobCostAdjustment", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -504,7 +499,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.JobItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -599,7 +593,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.LedgerCategory", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -637,7 +630,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.LedgerEntry", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -718,7 +710,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.LedgerItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -763,7 +754,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.Promotion", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -837,7 +827,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.PromotionClaim", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -903,7 +892,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -953,7 +941,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.Service", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -1008,7 +995,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.ServiceTier", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -1076,7 +1062,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.Team", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -1112,7 +1097,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.TeamEquipmentStatus", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -1159,7 +1143,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.TeamMember", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -1224,7 +1207,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -1293,7 +1275,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AunjaiOS.Domain.Entities.UserExpense", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 

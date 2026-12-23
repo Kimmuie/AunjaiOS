@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "9z0kiMgilm4=",
+  "dgSpecHash": "16v4jHTIxWU=",
   "success": true,
-  "projectFilePath": "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Api\\AunjaiOS.Api.csproj",
+  "projectFilePath": "C:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Api\\AunjaiOS.Api.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Pranchayut Netsawang\\.nuget\\packages\\efcore.namingconventions\\10.0.1\\efcore.namingconventions.10.0.1.nupkg.sha512",
     "C:\\Users\\Pranchayut Netsawang\\.nuget\\packages\\humanizer.core\\2.14.1\\humanizer.core.2.14.1.nupkg.sha512",

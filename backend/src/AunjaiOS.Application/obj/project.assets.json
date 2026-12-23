@@ -568,11 +568,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\AunjaiOS.Application.csproj",
+      "projectUniqueName": "C:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\AunjaiOS.Application.csproj",
       "projectName": "AunjaiOS.Application",
-      "projectPath": "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\AunjaiOS.Application.csproj",
+      "projectPath": "C:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\AunjaiOS.Application.csproj",
       "packagesPath": "C:\\Users\\Pranchayut Netsawang\\.nuget\\packages\\",
-      "outputPath": "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\obj\\",
+      "outputPath": "C:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\Pranchayut Netsawang\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -588,8 +588,8 @@
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "projectReferences": {
-            "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Domain\\AunjaiOS.Domain.csproj": {
-              "projectPath": "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Domain\\AunjaiOS.Domain.csproj"
+            "C:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Domain\\AunjaiOS.Domain.csproj": {
+              "projectPath": "C:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Domain\\AunjaiOS.Domain.csproj"
             }
           }
         }

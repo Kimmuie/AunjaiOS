@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AunjaiOS.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a5489a581c65d3f9849075d2cffa91f603a265f3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+24200b91c18c27df440b0e2ab44ee1ca0233121c")]
 [assembly: System.Reflection.AssemblyProductAttribute("AunjaiOS.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AunjaiOS.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

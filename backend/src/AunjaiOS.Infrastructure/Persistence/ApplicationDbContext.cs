@@ -45,6 +45,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasSequence<long>("customer_code_seq");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
         ApplyEnumsAsStrings(modelBuilder);
@@ -73,7 +74,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             if (!typeof(BaseEntity).IsAssignableFrom(entityType.ClrType)) continue;
-
+            modelBuilder.Entity(entityType.ClrType).Property(nameof(BaseEntity.Id)).ValueGeneratedNever();
             var parameter = Expression.Parameter(entityType.ClrType, "e");
             var isDeleted = Expression.Property(parameter, nameof(BaseEntity.IsDeleted));
             var filter = Expression.Lambda(Expression.Equal(isDeleted, Expression.Constant(false)), parameter);

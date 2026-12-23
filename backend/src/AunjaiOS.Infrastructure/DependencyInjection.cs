@@ -22,7 +22,7 @@ public static class DependencyInjection
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.AddSingleton<IPasswordService, PasswordService>();   // stateless, so one instance is fine
         services.AddSingleton<ITokenService, JwtTokenService>();
-
+        services.AddScoped<ICodeGenerator, CodeGenerator>();
         return services;
     }
 }
