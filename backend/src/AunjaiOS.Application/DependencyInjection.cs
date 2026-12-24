@@ -1,5 +1,8 @@
 using AunjaiOS.Application.Auth;
 using AunjaiOS.Application.Customers;
+using AunjaiOS.Application.Equipment;
+using AunjaiOS.Application.Expenses;
+using AunjaiOS.Application.Teams;
 using AunjaiOS.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +15,9 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<IEquipmentService, EquipmentService>();
+        services.AddScoped<ITeamService, TeamService>();
+        services.AddScoped<IExpenseService, ExpenseService>();
         return services;
     }
 }

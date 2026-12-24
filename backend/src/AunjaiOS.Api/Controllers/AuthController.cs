@@ -45,4 +45,17 @@ public class AuthController : ControllerBase
     [HttpGet("me")]
     public async Task<ActionResult<UserDto>> Me(CancellationToken ct) =>
         Ok(await _users.GetMeAsync(ct));
+
+    [Authorize]
+    [HttpPut("me")]
+    public async Task<ActionResult<UserDto>> UpdateMe(UpdateProfileRequest request, CancellationToken ct) =>
+        Ok(await _users.UpdateMeAsync(request, ct));
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct)
+    {
+        await _users.ChangePasswordAsync(request, ct);
+        return NoContent();
+    }
 }

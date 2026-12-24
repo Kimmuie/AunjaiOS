@@ -1,6 +1,473 @@
-@AunjaiOS.Api_HostAddress = http://localhost:5161
+@baseUrl = http://localhost:5161
 
-GET {{AunjaiOS.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Register a technician (should return 201, role Awaiting)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "ช่างทดสอบ",
+  "email": "tech1@example.com",
+  "phone": "0811111111",
+  "password": "Passw0rd!123"
+}
+
+### 2. Login before approval (should be 403: awaiting approval)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "tech1@example.com", "password": "Passw0rd!123" }
+
+### 3. Wrong password (should be 401)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "tech1@example.com", "password": "nope" }
+
+### 4. Login as the owner (should be 200 with tokens)
+# @name ownerLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "pranchayutnetsawang@gmail.com", "password": "pranchayut172" }
+
+### 5. Me (should be 200)
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 5.1 Create a company with 2 places (expect 201, code CUS-00001)
+# @name company
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "บจก. กิจเจริญ สเตนเลส",
+  "type": "Company",
+  "contactPhone": "081-920-5566",
+  "taxId": "0105551234567",
+  "companyAddress": "88/14 ม.แกรนด์ คาแนล ซ.ทองหล่อ 8 เขตวัฒนา กทม.",
+  "lineId": "siriporn_air",
+  "notes": "ลูกค้าประจำ",
+  "places": [
+    { "placeName": "88/14 ม.แกรนด์ คาแนล ซ.ทองหล่อ 8", "googleMapsUrl": "https://maps.google.com/?q=13.7367,100.5832", "label": "สำนักงาน", "lat": 13.7367, "lng": 100.5832, "isDefault": true },
+    { "placeName": "128/5 นิคมอุตสาหกรรมลาดกระบัง", "label": "โรงงาน", "isDefault": false }
+  ]
+}
+
+### 5.2 Create an individual, no places (expect 201, code CUS-00002)
+# @name individual
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "คุณศิริพร อัศวเวคิน", "type": "Individual", "contactPhone": "081-920-3344", "lineId": "siriporn_air" }
+
+### 5.3 Empty name (expect 400)
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "   ", "type": "Individual", "contactPhone": "0812345678" }
+
+### 5.4 Dangerous map link (expect 400)
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "ทดสอบ", "type": "Individual", "contactPhone": "0812345678",
+  "places": [ { "placeName": "x", "googleMapsUrl": "javascript:alert(1)", "isDefault": true } ] }
+
+### 5.5 List all (expect 200; 2 items, totalCount 2)
+GET {{baseUrl}}/api/customers
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 5.6 Search in Thai (expect 200; only the company)
+GET {{baseUrl}}/api/customers?search=สเตนเลส
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 5.7 Filter by type (expect 200; only the company)
+GET {{baseUrl}}/api/customers?type=Company
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 5.8 Paging + sort (expect 200; 1 item, page 2, totalPages 2)
+GET {{baseUrl}}/api/customers?pageSize=1&page=2&sort=NameDesc
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 5.9 Get one (expect 200; with 2 places)
+GET {{baseUrl}}/api/customers/{{company.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 5.10 Unknown id (expect 404)
+GET {{baseUrl}}/api/customers/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 5.11 Update the company (expect 200; notes changed, code unchanged)
+PUT {{baseUrl}}/api/customers/{{company.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "บจก. กิจเจริญ สเตนเลส", "type": "Company", "contactPhone": "081-920-5566",
+  "taxId": "0105551234567", "notes": "ลูกค้า VIP" }
+
+### 5.12 Add a new DEFAULT place (expect 201; then 5.9 shows only this one as default)
+# @name newPlace
+POST {{baseUrl}}/api/customers/{{company.response.body.$.id}}/places
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "placeName": "สาขาใหม่ บางนา", "label": "สาขา", "isDefault": true }
+
+### 5.13 Delete that default place (expect 204; then 5.9 shows exactly one default again)
+DELETE {{baseUrl}}/api/customers/{{company.response.body.$.id}}/places/{{newPlace.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 5.14 Stats (expect 200: totalCustomers 2, repeatCustomers 0)
+GET {{baseUrl}}/api/customers/stats
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 5.15 Technician token must NOT see customers (expect 403; run your techLogin request first)
+GET {{baseUrl}}/api/customers
+Authorization: Bearer {{techLogin.response.body.$.accessToken}}
+
+### 5.16 No token (expect 401)
+GET {{baseUrl}}/api/customers
+
+### 5.17 Owner deletes the individual (expect 204, then 5.5 shows only the company)
+DELETE {{baseUrl}}/api/customers/{{individual.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6. No token (should be 401)
+GET {{baseUrl}}/api/auth/me
+
+### ===== SETUP =====
+
+### 6.1 Register tech2 (expect 201)
+# @name reg2
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "fullName": "ช่างสอง", "email": "tech2@example.com", "phone": "0822222222", "password": "Passw0rd!123" }
+
+### 6.2 Register tech3 (expect 201)
+# @name reg3
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "fullName": "ช่างสาม", "email": "tech3@example.com", "phone": "0833333333", "password": "Passw0rd!123" }
+
+### 6.3 Approve tech2 (expect 200)
+PUT {{baseUrl}}/api/users/{{reg2.response.body.$.id}}/role
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "role": "Technician" }
+
+### 6.4 Approve tech3 (expect 200)
+PUT {{baseUrl}}/api/users/{{reg3.response.body.$.id}}/role
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "role": "Technician" }
+
+### 6.5 Find tech1 (expect 200, one item)
+# @name tech1Search
+GET {{baseUrl}}/api/users?search=tech1@example.com
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6.6 Technician login for tech1 (expect 200)
+# @name tech1Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "tech1@example.com", "password": "Passw0rd!123" }
+
+### ===== USERS =====
+
+### 6.7 Technician list, paged (expect 200; 2 items, totalCount 3 or more)
+GET {{baseUrl}}/api/users?role=Technician&sort=NameAsc&pageSize=2
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6.8 Admin edits tech2 (expect 200; new name)
+PUT {{baseUrl}}/api/users/{{reg2.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "fullName": "ช่างสอง (แก้ไข)", "email": "tech2@example.com", "phone": "0822222222" }
+
+### 6.9 Edit with tech1's phone (expect 409)
+PUT {{baseUrl}}/api/users/{{reg2.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "fullName": "ช่างสอง", "email": "tech2@example.com", "phone": "0811111112" }
+
+### 6.10 tech1 edits own profile (expect 200)
+PUT {{baseUrl}}/api/auth/me
+Authorization: Bearer {{tech1Login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "fullName": "ช่างหนึ่ง", "phone": "0811111111" }
+
+### 6.11 tech2 login (expect 200)
+# @name tech2Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "tech2@example.com", "password": "Passw0rd!123" }
+
+### 6.12 Wrong current password (expect 400)
+POST {{baseUrl}}/api/auth/change-password
+Authorization: Bearer {{tech2Login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "currentPassword": "wrong", "newPassword": "NewPassw0rd!456" }
+
+### 6.13 Correct change (expect 204)
+POST {{baseUrl}}/api/auth/change-password
+Authorization: Bearer {{tech2Login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "currentPassword": "Passw0rd!123", "newPassword": "NewPassw0rd!456" }
+
+### 6.14 Old password no longer works (expect 401)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "tech2@example.com", "password": "Passw0rd!123" }
+
+### ===== EQUIPMENT =====
+
+### 6.15 Create equipment (expect 201)
+# @name tool
+POST {{baseUrl}}/api/equipment
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "เครื่องตรวจรั่วสารทำความเย็น" }
+
+### 6.16 Duplicate name, different case or spacing (expect 409)
+POST {{baseUrl}}/api/equipment
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "  เครื่องตรวจรั่วสารทำความเย็น  " }
+
+### 6.17 List equipment (expect 200; the 7 seeded items plus yours)
+GET {{baseUrl}}/api/equipment
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### ===== TEAMS =====
+
+### 6.18 Create team A (expect 201)
+# @name teamA
+POST {{baseUrl}}/api/teams
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "teamName": "ทีม A", "vehicleUsed": "2กต 4412 กรุงเทพมหานคร - Toyota Hilux Revo" }
+
+### 6.19 Same name (expect 409)
+POST {{baseUrl}}/api/teams
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "teamName": "ทีม A" }
+
+### 6.20 Create team B (expect 201)
+# @name teamB
+POST {{baseUrl}}/api/teams
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "teamName": "ทีม B", "vehicleUsed": "1กฌ 4409 กรุงเทพมหานคร - Isuzu D-Max" }
+
+### 6.21 tech1 joins A as Lead with 10 percent (expect 201)
+# @name mem1
+POST {{baseUrl}}/api/teams/{{teamA.response.body.$.id}}/members
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "userId": "{{tech1Search.response.body.$.items[0].id}}", "memberRole": "Lead", "commissionPct": 10 }
+
+### 6.22 tech2 joins A as Lead (expect 201; tech1 gets demoted)
+# @name mem2
+POST {{baseUrl}}/api/teams/{{teamA.response.body.$.id}}/members
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "userId": "{{reg2.response.body.$.id}}", "memberRole": "Lead" }
+
+### 6.23 Team A (expect 200; tech2 is Lead, tech1 is Tech)
+GET {{baseUrl}}/api/teams/{{teamA.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6.24 tech1 is already in team A (expect 409)
+POST {{baseUrl}}/api/teams/{{teamB.response.body.$.id}}/members
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "userId": "{{tech1Search.response.body.$.items[0].id}}", "memberRole": "Tech" }
+
+### 6.25 The owner is not a Technician (expect 400)
+POST {{baseUrl}}/api/teams/{{teamB.response.body.$.id}}/members
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "userId": "{{ownerLogin.response.body.$.user.id}}", "memberRole": "Tech" }
+
+### 6.26 tech3 joins B (expect 201)
+# @name mem3
+POST {{baseUrl}}/api/teams/{{teamB.response.body.$.id}}/members
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "userId": "{{reg3.response.body.$.id}}", "memberRole": "Tech" }
+
+### 6.27 Mark tech1 absent (expect 200; status Absent)
+PUT {{baseUrl}}/api/teams/{{teamA.response.body.$.id}}/members/{{mem1.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "memberRole": "Tech", "status": "Absent" }
+
+### 6.28 Set commission 12.5 (expect 200)
+PUT {{baseUrl}}/api/teams/{{teamA.response.body.$.id}}/members/{{mem1.response.body.$.id}}/commission
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "commissionPct": 12.5 }
+
+### 6.29 Commission 150 (expect 400)
+PUT {{baseUrl}}/api/teams/{{teamA.response.body.$.id}}/members/{{mem1.response.body.$.id}}/commission
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "commissionPct": 150 }
+
+### 6.30 Team A equipment "tool" is Low (expect 200)
+PUT {{baseUrl}}/api/teams/{{teamA.response.body.$.id}}/equipment/{{tool.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "status": "Low" }
+
+### 6.31 All team cards (expect 200; in A your tool is Low, all other items are None)
+GET {{baseUrl}}/api/teams
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6.32 A technician must not see teams (expect 403)
+GET {{baseUrl}}/api/teams
+Authorization: Bearer {{tech1Login.response.body.$.accessToken}}
+
+### 6.33 Remove tech3 from B (expect 204)
+DELETE {{baseUrl}}/api/teams/{{teamB.response.body.$.id}}/members/{{mem3.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6.34 Delete team A while it has members (expect 409)
+DELETE {{baseUrl}}/api/teams/{{teamA.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6.35 Delete the now-empty team B (expect 204)
+DELETE {{baseUrl}}/api/teams/{{teamB.response.body.$.id}}
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### ===== EXPENSES =====
+
+### 6.36 tech1 submits an expense (expect 201; status Pending)
+# @name exp1
+POST {{baseUrl}}/api/expenses
+Authorization: Bearer {{tech1Login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "itemName": "ค่าน้ำมันรถ", "expenseDate": "2026-12-22", "amount": 850.50 }
+
+### 6.37 Negative amount (expect 400)
+POST {{baseUrl}}/api/expenses
+Authorization: Bearer {{tech1Login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "itemName": "ทดสอบ", "expenseDate": "2026-12-22", "amount": -5 }
+
+### 6.38 tech1 lists own expenses (expect 200; totalCount 1)
+GET {{baseUrl}}/api/expenses/mine
+Authorization: Bearer {{tech1Login.response.body.$.accessToken}}
+
+### 6.39 tech1 tries the admin list (expect 403)
+GET {{baseUrl}}/api/expenses
+Authorization: Bearer {{tech1Login.response.body.$.accessToken}}
+
+### 6.40 tech1 tries to approve own expense (expect 403)
+POST {{baseUrl}}/api/expenses/{{exp1.response.body.$.id}}/approve
+Authorization: Bearer {{tech1Login.response.body.$.accessToken}}
+
+### 6.41 Owner lists pending (expect 200; includes exp1)
+GET {{baseUrl}}/api/expenses?status=Pending
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6.42 Owner approves (expect 200; Approved, approvedByName filled)
+POST {{baseUrl}}/api/expenses/{{exp1.response.body.$.id}}/approve
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6.43 Approve again (expect 409)
+POST {{baseUrl}}/api/expenses/{{exp1.response.body.$.id}}/approve
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 6.44 tech1 edits the approved expense (expect 409)
+PUT {{baseUrl}}/api/expenses/{{exp1.response.body.$.id}}
+Authorization: Bearer {{tech1Login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "itemName": "ค่าน้ำมันรถ", "expenseDate": "2026-12-22", "amount": 900 }
+
+### 6.45 Second expense, then the owner rejects it (run both; expect 201, then 200 Rejected)
+# @name exp2
+POST {{baseUrl}}/api/expenses
+Authorization: Bearer {{tech1Login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "itemName": "ค่าอาหาร", "expenseDate": "2026-12-23", "amount": 120 }
 
 ###
+POST {{baseUrl}}/api/expenses/{{exp2.response.body.$.id}}/reject
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 7. List awaiting users (copy the technician's "id" from the result)
+GET {{baseUrl}}/api/users?role=Awaiting
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+
+### 8. Approve the technician (paste the id; should be 200)
+PUT {{baseUrl}}/api/users/01a29d6f-5613-7c18-9854-433998eb53ec/role
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "role": "Technician" }
+
+### 9. Owner tries to change their own role (should be 403)
+PUT {{baseUrl}}/api/users/{{ownerLogin.response.body.$.user.id}}/role
+Authorization: Bearer {{ownerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "role": "Admin" }
+
+### 10. Technician can now log in (should be 200)
+# @name techLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "tech1@example.com", "password": "Passw0rd!123" }
+
+### 11. Technician tries the admin endpoint (should be 403)
+GET {{baseUrl}}/api/users
+Authorization: Bearer {{techLogin.response.body.$.accessToken}}
+
+### 12. Refresh the owner's session (should be 200 with a NEW refresh token)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{ownerLogin.response.body.$.refreshToken}}" }
+
+### 13. Use the SAME old refresh token again (should be 401: rotation + reuse detection)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{ownerLogin.response.body.$.refreshToken}}" }

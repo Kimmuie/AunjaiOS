@@ -331,6 +331,11 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedByUserId")
                         .HasDatabaseName("ix_equipment_items_created_by_user_id");
 
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_equipment_items_name")
+                        .HasFilter("is_deleted = false");
+
                     b.ToTable("equipment_items", (string)null);
                 });
 
@@ -1090,6 +1095,11 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_teams");
+
+                    b.HasIndex("TeamName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_teams_team_name")
+                        .HasFilter("is_deleted = false");
 
                     b.ToTable("teams", (string)null);
                 });
