@@ -626,6 +626,11 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_ledger_categories");
 
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_categories_name")
+                        .HasFilter("is_deleted = false");
+
                     b.HasIndex("UpdatedByUserId")
                         .HasDatabaseName("ix_ledger_categories_updated_by_user_id");
 
@@ -747,11 +752,13 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_ledger_items");
 
-                    b.HasIndex("CategoryId")
-                        .HasDatabaseName("ix_ledger_items_category_id");
-
                     b.HasIndex("UpdatedByUserId")
                         .HasDatabaseName("ix_ledger_items_updated_by_user_id");
+
+                    b.HasIndex("CategoryId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_items_category_id_name")
+                        .HasFilter("is_deleted = false");
 
                     b.ToTable("ledger_items", (string)null);
                 });
@@ -993,6 +1000,11 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_services");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_services_code")
+                        .HasFilter("is_deleted = false");
 
                     b.ToTable("services", (string)null);
                 });

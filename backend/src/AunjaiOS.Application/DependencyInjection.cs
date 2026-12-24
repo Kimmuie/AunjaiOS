@@ -5,6 +5,8 @@ using AunjaiOS.Application.Expenses;
 using AunjaiOS.Application.Teams;
 using AunjaiOS.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
+using AunjaiOS.Application.Catalog;
+using AunjaiOS.Application.LedgerSettings;
 
 namespace AunjaiOS.Application;
 
@@ -18,6 +20,8 @@ public static class DependencyInjection
         services.AddScoped<IEquipmentService, EquipmentService>();
         services.AddScoped<ITeamService, TeamService>();
         services.AddScoped<IExpenseService, ExpenseService>();
+        services.AddScoped<ICatalogService, CatalogService>();
+        services.AddScoped<ILedgerSettingsService, LedgerSettingsService>();
         return services;
     }
 }

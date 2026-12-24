@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "VDtVaxVa5Ow=",
+  "dgSpecHash": "9OaqMSIZhAw=",
   "success": true,
-  "projectFilePath": "C:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\AunjaiOS.Application.csproj",
+  "projectFilePath": "c:\\GitHub\\AunjaiOS\\backend\\src\\AunjaiOS.Application\\AunjaiOS.Application.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Pranchayut Netsawang\\.nuget\\packages\\microsoft.entityframeworkcore\\10.0.16\\microsoft.entityframeworkcore.10.0.16.nupkg.sha512",
     "C:\\Users\\Pranchayut Netsawang\\.nuget\\packages\\microsoft.entityframeworkcore.abstractions\\10.0.16\\microsoft.entityframeworkcore.abstractions.10.0.16.nupkg.sha512",
