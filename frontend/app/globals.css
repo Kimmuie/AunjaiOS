@@ -1,26 +1,36 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Every colour lives here. Use as bg-navy, text-yellow-text, border-line... */
+@theme {
+  --color-*: initial; /* removes Tailwind's default palette so only ours can be used */
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-white: #ffffff;
+  --color-page: #f7f9ff;
+  --color-soft: #edeef1;
+  --color-line: #ccced3;
+  --color-muted: #45464f;
+
+  --color-navy: #0b1849;
+  --color-navy-light: #1e2d64;
+
+  --color-yellow: #fec73f;
+  --color-yellow-soft: #fff3db;
+  --color-yellow-text: #8a6300; /* darker than #BE8800 so small text stays readable */
+
+  --color-green: #8fb935;
+  --color-green-soft: #e9f1d7;
+  --color-green-text: #55740f; /* darker than #6C911C, same reason */
+
+  --color-red: #e64747;
+  --color-red-soft: #fadada;
+  --color-red-text: #ba1a1a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-thai), sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+body { @apply bg-page text-navy; }
+:focus-visible { @apply outline-2 outline-offset-2 outline-navy-light; }

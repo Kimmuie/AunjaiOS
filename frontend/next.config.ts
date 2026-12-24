@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // The browser calls /api on the same origin, so the backend needs no CORS setup in development.
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${process.env.API_URL ?? "http://localhost:5161"}/api/:path*` }];
+  },
   turbopack: {
     rules: {
       "*.css": {
