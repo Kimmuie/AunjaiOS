@@ -1,0 +1,350 @@
+namespace AunjaiOS.Application.Jobs;
+
+public class JobService : IJobService
+{
+    private const int MaxRows = 50;
+
+    private readonly IApplicationDbContext _db;
+    private readonly ICurrentUser _currentUser;
+
+    public JobService(IApplicationDbContext db, ICurrentUser currentUser)
+    {
+        _db = db;
+        _currentUser = currentUser;
+    }
+
+    private bool IsOffice => _currentUser.Role is UserRole.Admin or UserRole.Owner;
+    private Guid UserId => _currentUser.UserId ?? throw new UnauthorizedException("Not signed in.");
+
+    // ------------------------------------------------------------ queries
+
+    public async Task<PagedResult<JobListDto>> ListAsync(JobQuery q, CancellationToken ct)
+    {
+        var query = Visible().AsNoTracking();
+
+        if (q.Date is { } date) query = query.Where(j => j.ScheduledDate == date);
+        if (q.Status is { } status) query = query.Where(j => j.Status == status);
+
+        return await query
+            .OrderBy(j => j.ScheduledDate).ThenBy(j => j.ScheduledStart).ThenBy(j => j.Id)
+            .Select(j => new JobListDto(
+                j.Id, j.JobNumber, j.Customer.Name,
+                j.Place != null ? j.Place.PlaceName : null,
+                j.Place != null ? j.Place.GoogleMapsUrl : null,
+                j.ScheduledDate, j.ScheduledStart, j.ScheduledEnd, j.Status, j.DraftStatus, j.TotalAmount,
+                j.Items.OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
+                    .Select(i => new JobSummaryItemDto(i.ItemType, i.AcType, i.Btu, i.Qty))
+                    .ToList()))
+            .ToPagedAsync(q.Page, q.PageSize, ct);
+    }
+
+    public async Task<JobDetailDto> GetAsync(Guid id, CancellationToken ct)
+    {
+        var job = await Visible().AsNoTracking()
+                      .Include(j => j.Customer)
+                      .Include(j => j.Place)
+                      .Include(j => j.Team)
+                      .Include(j => j.Items)
+                      .Include(j => j.CostAdjustments)
+                      .FirstOrDefaultAsync(j => j.Id == id, ct)
+                  ?? throw new NotFoundException("Job not found.");
+
+        var canAct = IsOffice || await IsLeadAsync(job.TeamId, ct);
+
+        var deposit = job.CostAdjustments.Where(a => a.AdjType == AdjustmentType.Deposit).Sum(a => a.Amount);
+
+        return new JobDetailDto(
+            job.Id, job.JobNumber, job.CustomerId, job.Customer.Name, job.Customer.ContactPhone,
+            job.PlaceId, job.Place?.PlaceName, job.Place?.GoogleMapsUrl, job.Place?.Lat, job.Place?.Lng,
+            job.TeamId, job.Team?.TeamName,
+            job.ScheduledDate, job.ScheduledStart, job.ScheduledEnd, job.Status, job.DraftStatus,
+            job.TotalAmount, deposit, Math.Max(0, job.TotalAmount - deposit),
+            CanChangeStatus: canAct && (IsOffice || job.Status != JobStatus.Completed),
+            CanEditWork: canAct && (IsOffice || job.Status != JobStatus.Completed),
+            job.Items.OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
+                .Select(i => new JobItemDto(i.Id, i.ItemType, i.AcType, i.Btu, i.Qty, i.Brand, i.Model,
+                                            i.Note, i.UnitPrice, i.LineTotal, i.UnitPrice == 0))
+                .ToList(),
+            job.CostAdjustments.OrderBy(a => a.CreatedAt).ThenBy(a => a.Id)
+                .Select(a => new JobAdjustmentDto(a.Id, a.AdjType, a.Description, a.UnitPrice, a.Qty,
+                                                  a.Amount, a.Note))
+                .ToList());
+    }
+
+    // ------------------------------------------------------------ admin: booking
+
+    public async Task<JobDetailDto> CreateAsync(JobRequest r, CancellationToken ct)
+    {
+        EnsureOffice();
+        var job = new Job();
+        await FillBookingAsync(job, r, ct);
+        _db.Jobs.Add(job);
+        await SaveWithJobNumberAsync(ct);
+        return await GetAsync(job.Id, ct);
+    }
+
+    public async Task<JobDetailDto> UpdateAsync(Guid id, JobRequest r, CancellationToken ct)
+    {
+        EnsureOffice();
+        var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == id, ct)
+                  ?? throw new NotFoundException("Job not found.");
+
+        if (job.DraftStatus == DraftStatus.Finalized && !r.Finalize)
+            throw new ConflictException("A finalized job cannot go back to draft.");
+
+        await FillBookingAsync(job, r, ct);
+        await SaveWithJobNumberAsync(ct);
+        return await GetAsync(id, ct);
+    }
+
+    // ------------------------------------------------------------ lead + admin: work
+
+    public async Task<JobDetailDto> SaveWorkAsync(Guid id, JobWorkRequest r, CancellationToken ct)
+    {
+        var job = await LoadForActionAsync(id, ct);
+
+        if (!IsOffice && job.Status == JobStatus.Completed)
+            throw new ConflictException("This job is completed. Ask an admin to change it.");
+
+        // Both lists are required: a forgotten field must not silently delete every row.
+        var items = r.Items ?? throw new BadRequestException("Items is required (send [] for none).");
+        var extras = r.ExtraCharges ?? throw new BadRequestException("ExtraCharges is required (send [] for none).");
+        if (items.Count > MaxRows || extras.Count > MaxRows)
+            throw new BadRequestException($"At most {MaxRows} rows per list.");
+
+        await ApplyItemsAsync(job, items, ct);
+        ApplyExtraCharges(job, extras);
+        job.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(ct);   // one call = one transaction: all rows are saved, or none
+        return await GetAsync(id, ct);
+    }
+
+    public async Task<JobDetailDto> SetStatusAsync(Guid id, JobStatus status, CancellationToken ct)
+    {
+        if (!Enum.IsDefined(status)) throw new BadRequestException("Status is not valid.");
+        var job = await LoadForActionAsync(id, ct);
+
+        if (job.Status == status) return await GetAsync(id, ct);   // double tap: nothing to do
+        if (job.DraftStatus == DraftStatus.Draft)
+            throw new ConflictException("Finalize the job before changing its status.");
+
+        // Technicians follow the normal flow. Admin/owner may correct mistakes freely.
+        var allowed = IsOffice || (job.Status, status) is
+            (JobStatus.Pending, JobStatus.InProgress) or
+            (JobStatus.Pending, JobStatus.Problem) or
+            (JobStatus.InProgress, JobStatus.Completed) or
+            (JobStatus.InProgress, JobStatus.Problem) or
+            (JobStatus.Problem, JobStatus.InProgress);
+        if (!allowed) throw new ConflictException($"Cannot change status from {job.Status} to {status}.");
+
+        if (status == JobStatus.Completed && job.Items.Any(i => i.UnitPrice == 0))
+            throw new ConflictException("Some items have no price yet. Ask an admin to set it first.");
+
+        job.Status = status;
+        await _db.SaveChangesAsync(ct);
+        return await GetAsync(id, ct);
+    }
+
+    // ------------------------------------------------------------ permissions
+
+    /// Every read starts here, so a technician can never see another team's job.
+    private IQueryable<Job> Visible()
+    {
+        if (IsOffice) return _db.Jobs;
+
+        var userId = UserId;
+        return _db.Jobs.Where(j =>
+            j.DraftStatus == DraftStatus.Finalized &&
+            _db.TeamMembers.Any(m => m.TeamId == j.TeamId && m.UserId == userId));
+    }
+
+    private Task<bool> IsLeadAsync(Guid? teamId, CancellationToken ct)
+    {
+        var userId = UserId;
+        return _db.TeamMembers.AnyAsync(
+            m => m.TeamId == teamId && m.UserId == userId && m.MemberRole == MemberRole.Lead, ct);
+    }
+
+    private async Task<Job> LoadForActionAsync(Guid id, CancellationToken ct)
+    {
+        var job = await Visible()
+                      .Include(j => j.Items)
+                      .Include(j => j.CostAdjustments)
+                      .FirstOrDefaultAsync(j => j.Id == id, ct)
+                  ?? throw new NotFoundException("Job not found.");
+
+        if (!IsOffice && !await IsLeadAsync(job.TeamId, ct))
+            throw new ForbiddenException("Only the team leader can change this job.");
+
+        return job;
+    }
+
+    private void EnsureOffice()
+    {
+        if (!IsOffice) throw new ForbiddenException("Only an admin or owner can do this.");
+    }
+
+    // ------------------------------------------------------------ work helpers
+
+    private async Task ApplyItemsAsync(Job job, List<JobItemInput> inputs, CancellationToken ct)
+    {
+        var existing = job.Items.ToDictionary(i => i.Id);
+        EnsureKnownIds(inputs.Select(i => i.Id), existing.Keys);
+
+        var services = await _db.Services.AsNoTracking()
+            .Where(s => s.IsActive)
+            .Include(s => s.Tiers)
+            .ToListAsync(ct);
+
+        var kept = new List<JobItem>();
+
+        foreach (var input in inputs)
+        {
+            if (!Enum.IsDefined(input.ItemType)) throw new BadRequestException("Item type is not valid.");
+            if (!Enum.IsDefined(input.AcType)) throw new BadRequestException("AC type is not valid.");
+            if (input.Qty is < 1 or > 100) throw new BadRequestException("Quantity must be between 1 and 100.");
+            if (input.Btu is < 1 or > 200_000) throw new BadRequestException("BTU is not valid.");
+            if (input.UnitPrice is not null && !IsOffice)
+                throw new ForbiddenException("Only an admin or owner can set a price.");
+
+            var isNew = input.Id is null;
+            var item = isNew ? new JobItem { JobId = job.Id } : existing[input.Id!.Value];
+
+            // Re-price only when something that decides the price changed.
+            // Otherwise keep the old snapshot, even if the catalog price has changed since.
+            if (isNew || item.ItemType != input.ItemType || item.AcType != input.AcType || item.Btu != input.Btu)
+            {
+                var service = services.FirstOrDefault(s =>
+                    s.AcType == input.AcType &&
+                    (s.BtuMin == null || input.Btu >= s.BtuMin) &&
+                    (s.BtuMax == null || input.Btu <= s.BtuMax));
+                var tier = service?.Tiers.FirstOrDefault(t => t.TierType == input.ItemType && !t.IsDeleted);
+
+                item.ServiceId = service?.Id;
+                item.ServiceTierId = tier?.Id;
+                item.UnitPrice = tier?.Price ?? 0;   // 0 = "needs price" (custom price or not in the catalog)
+            }
+
+            if (input.UnitPrice is { } price)
+                item.UnitPrice = Check.InRange(price, 0, 1_000_000, "Unit price");
+
+            item.ItemType = input.ItemType;
+            item.AcType = input.AcType;
+            item.Btu = input.Btu;
+            item.Qty = input.Qty;
+            item.Brand = Check.Optional(input.Brand, 100, "Brand");
+            item.Model = Check.Optional(input.Model, 100, "Model");
+            item.Note = Check.Optional(input.Note, 500, "Note");
+            item.LineTotal = item.UnitPrice * item.Qty;
+
+            if (isNew) _db.JobItems.Add(item);
+            kept.Add(item);
+        }
+
+        _db.JobItems.RemoveRange(existing.Values.Except(kept).ToList());   // soft delete
+
+        job.TotalAmount = kept.Sum(i => i.LineTotal);   // extra charges are added next
+    }
+
+    private void ApplyExtraCharges(Job job, List<ExtraChargeInput> inputs)
+    {
+        // Only ExtraCharge rows are editable here. Discounts and deposits are never touched.
+        var existing = job.CostAdjustments
+            .Where(a => a.AdjType == AdjustmentType.ExtraCharge)
+            .ToDictionary(a => a.Id);
+        var discounts = job.CostAdjustments
+            .Where(a => a.AdjType == AdjustmentType.Discount)
+            .Sum(a => a.Amount);
+        EnsureKnownIds(inputs.Select(i => i.Id), existing.Keys);
+
+        var kept = new List<JobCostAdjustment>();
+
+        foreach (var input in inputs)
+        {
+            if (input.Qty is < 1 or > 1000) throw new BadRequestException("Quantity must be between 1 and 1000.");
+
+            var isNew = input.Id is null;
+            var row = isNew
+                ? new JobCostAdjustment { JobId = job.Id, AdjType = AdjustmentType.ExtraCharge }
+                : existing[input.Id!.Value];
+
+            row.Description = Check.Required(input.Description, 200, "Description");
+            row.UnitPrice = Check.InRange(input.UnitPrice, 0, 1_000_000, "Unit price");
+            row.Qty = input.Qty;
+            row.Amount = row.UnitPrice * row.Qty;
+            row.Note = Check.Optional(input.Note, 500, "Note");
+
+            if (isNew) _db.JobCostAdjustments.Add(row);
+            kept.Add(row);
+        }
+
+        _db.JobCostAdjustments.RemoveRange(existing.Values.Except(kept).ToList());
+
+        job.TotalAmount = Math.Max(0, job.TotalAmount + kept.Sum(a => a.Amount) - discounts);
+    }
+
+    /// Rejects ids that belong to another job (or don't exist), and the same id sent twice.
+    private static void EnsureKnownIds(IEnumerable<Guid?> sent, ICollection<Guid> known)
+    {
+        var ids = sent.Where(id => id is not null).Select(id => id!.Value).ToList();
+        if (ids.Count != ids.Distinct().Count()) throw new BadRequestException("The same row was sent twice.");
+        if (ids.Any(id => !known.Contains(id))) throw new NotFoundException("Row not found on this job.");
+    }
+
+    // ------------------------------------------------------------ booking helpers
+
+    private async Task FillBookingAsync(Job job, JobRequest r, CancellationToken ct)
+    {
+        if (r.ScheduledEnd <= r.ScheduledStart)
+            throw new BadRequestException("End time must be after start time.");
+        if (!await _db.Customers.AnyAsync(c => c.Id == r.CustomerId, ct))
+            throw new BadRequestException("Customer not found.");
+        if (r.PlaceId is { } placeId &&
+            !await _db.CustomerPlaces.AnyAsync(p => p.Id == placeId && p.CustomerId == r.CustomerId, ct))
+            throw new BadRequestException("That place does not belong to this customer.");
+        if (r.TeamId is { } teamId && !await _db.Teams.AnyAsync(t => t.Id == teamId, ct))
+            throw new BadRequestException("Team not found.");
+
+        job.CustomerId = r.CustomerId;
+        job.PlaceId = r.PlaceId;
+        job.TeamId = r.TeamId;
+        job.ScheduledDate = r.ScheduledDate;
+        job.ScheduledStart = r.ScheduledStart;
+        job.ScheduledEnd = r.ScheduledEnd;
+
+        if (r.Finalize)
+        {
+            job.DraftStatus = DraftStatus.Finalized;
+            job.JobNumber ??= await NextJobNumberAsync(r.ScheduledDate, ct);
+        }
+    }
+
+    /// AJ-670514-02 = Buddhist year 67, May 14, second job of that day.
+    private async Task<string> NextJobNumberAsync(DateOnly date, CancellationToken ct)
+    {
+        var prefix = $"AJ-{(date.Year + 543) % 100:D2}{date.Month:D2}{date.Day:D2}-";
+
+        // IgnoreQueryFilters: include deleted jobs, so a number is never reused.
+        var used = await _db.Jobs.IgnoreQueryFilters()
+            .Where(j => j.JobNumber != null && j.JobNumber.StartsWith(prefix))
+            .Select(j => j.JobNumber!)
+            .ToListAsync(ct);
+
+        var last = used.Select(n => int.Parse(n[prefix.Length..])).DefaultIfEmpty(0).Max();
+        return $"{prefix}{last + 1:D2}";
+    }
+
+    /// The unique index on job_number is the safety net if two admins finalize at the same moment.
+    private async Task SaveWithJobNumberAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            throw new ConflictException("Could not save the job (the job number may have just been taken). Try again.");
+        }
+    }
+}

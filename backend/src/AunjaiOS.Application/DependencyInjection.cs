@@ -7,6 +7,7 @@ using AunjaiOS.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 using AunjaiOS.Application.Catalog;
 using AunjaiOS.Application.LedgerSettings;
+using AunjaiOS.Application.Jobs; 
 
 namespace AunjaiOS.Application;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IExpenseService, ExpenseService>();
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddScoped<ILedgerSettingsService, LedgerSettingsService>();
+        services.AddScoped<IJobService, JobService>();
         return services;
     }
 }

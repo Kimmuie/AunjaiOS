@@ -1,8 +1,12 @@
-**/backend/src/AunjaiOS.Api/AunjaiOS.Api.http
-backend/src/AunjaiOS.Api/AunjaiOS.Api.http
 # .NET build outputs
 **/bin/
 **/obj/
+*.dll
+*.pdb
+
+# Local HTTP test files with secrets
+backend/src/AunjaiOS.Api/jobs.http
+backend/src/AunjaiOS.Api/AunjaiOS.Api.http
 
 # Next.js
 node_modules/

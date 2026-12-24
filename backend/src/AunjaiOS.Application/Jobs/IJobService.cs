@@ -1,0 +1,13 @@
+namespace AunjaiOS.Application.Jobs;
+
+public interface IJobService
+{
+    Task<PagedResult<JobListDto>> ListAsync(JobQuery query, CancellationToken ct);
+    Task<JobDetailDto> GetAsync(Guid id, CancellationToken ct);
+
+    Task<JobDetailDto> CreateAsync(JobRequest request, CancellationToken ct);              // admin/owner
+    Task<JobDetailDto> UpdateAsync(Guid id, JobRequest request, CancellationToken ct);     // admin/owner
+
+    Task<JobDetailDto> SaveWorkAsync(Guid id, JobWorkRequest request, CancellationToken ct);   // lead + admin
+    Task<JobDetailDto> SetStatusAsync(Guid id, JobStatus status, CancellationToken ct);        // lead + admin
+}
