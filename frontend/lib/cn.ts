@@ -1,2 +1,6 @@
-/** Joins class names and skips false/undefined ones. */
-export const cn = (...classes: (string | false | undefined)[]) => classes.filter(Boolean).join(" ");
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+/** Joins class names and resolves conflicting Tailwind classes. */
+export const cn = (...classes: ClassValue[]) =>
+  twMerge(clsx(...classes));
