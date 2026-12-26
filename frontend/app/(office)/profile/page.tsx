@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, Phone, User as UserIcon, ShieldCheck } from "lucide-react";
+import { Mail, Phone, User as UserIcon, ShieldCheck, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -8,6 +8,8 @@ import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/TextField";
 import { authed, logout, updateMe, type User } from "@/lib/session";
 import { confirmAlert } from "@/components/ui/Alert";
+import { Avatar } from "@/components/ui/Avatar";
+import { toast } from "@/components/ui/Alert"
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -26,6 +28,19 @@ export default function ProfilePage() {
 
   if (!user) return <p className="text-muted">{message || "กำลังโหลด…"}</p>;
 
+  async function pickPhoto(file?: File) {
+  if (!file) return;
+  const body = new FormData();
+  body.append("file", file);
+  try {
+    const { url } = await authed<{ url: string }>("/avatars", { method: "POST", body });
+    setUser((u) => u && { ...u, avatarUrl: url });
+    toast("กดบันทึกเพื่อยืนยันรูปใหม่");
+  } catch (e) {
+    toast((e as Error).message);
+  }
+}
+
   async function handleLogout() {
     const ok = await confirmAlert({
       title: "ออกจากระบบ?",
@@ -38,15 +53,35 @@ export default function ProfilePage() {
   }
 
   const save = () =>
-    updateMe(user).then(() => setMessage("บันทึกแล้ว"), (e: Error) => setMessage(e.message));
+  updateMe(user).then(
+    () => {
+      window.dispatchEvent(new Event("user-updated"));
+      setMessage("บันทึกแล้ว");
+    },
+    (e: Error) => setMessage(e.message),
+  );
 
   return (
+    <>
+    <h1 className="mb-4 text-2xl font-bold hidden md:block">จัดการโปรไฟล์</h1>
     <form onSubmit={(e) => { e.preventDefault(); save(); }} className="mx-auto max-w-xl space-y-4">
-      <div className="mx-auto flex size-28 items-center justify-center overflow-hidden rounded-xl bg-soft">
-        {user.avatarUrl
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={user.avatarUrl} alt="" className="size-full object-cover" />
-          : <UserIcon size={48} />}
+      <div className="relative mx-auto size-28 cursor-pointer">
+        <label className="block size-full cursor-pointer">
+          <div className="size-full overflow-hidden rounded-full bg-soft">
+            <Avatar key={user.avatarUrl} src={user.avatarUrl} />
+          </div>
+
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            className="sr-only"
+            onChange={(e) => pickPhoto(e.target.files?.[0])}
+          />
+        </label>
+
+        <span className="pointer-events-none absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full border-2 border-page bg-yellow text-navy shadow">
+          <Plus size={18} strokeWidth={2.5} />
+        </span>
       </div>
       <Card className="space-y-4">
         {user.role !== "Owner" && (
@@ -73,5 +108,6 @@ export default function ProfilePage() {
         ออกจากระบบ
       </Button>
     </form>
+    </>
   );
 }

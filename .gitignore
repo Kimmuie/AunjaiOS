@@ -7,6 +7,7 @@
 # Local HTTP test files with secrets
 backend/src/AunjaiOS.Api/jobs.http
 backend/src/AunjaiOS.Api/AunjaiOS.Api.http
+backend/src/AunjaiOS.Api/uploads/
 
 # Next.js
 node_modules/

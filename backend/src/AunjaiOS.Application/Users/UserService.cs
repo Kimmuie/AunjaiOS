@@ -162,7 +162,9 @@ public class UserService : IUserService
     {
         var name = Check.Required(fullName, 200, "Full name");
         var cleanPhone = Check.Phone(phone);
-        var avatar = Check.HttpUrl(avatarUrl, 500, "Avatar URL");
+        var avatar = avatarUrl is { Length: <= 500 } && avatarUrl.StartsWith("/api/avatars/")
+            ? avatarUrl
+            : Check.HttpUrl(avatarUrl, 500, "Avatar URL");
 
         if (await _db.Users.AnyAsync(u => u.Phone == cleanPhone && u.Id != user.Id, ct))
             throw new ConflictException("Another account already uses this phone number.");

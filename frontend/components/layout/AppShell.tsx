@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Menu, User as UserIcon, X } from "lucide-react";
+import { ChevronRight, Menu, User as UserIcon, ListSortAscending } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -22,8 +22,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    authed<User>("/auth/me").then(setUser, () => router.replace("/login"));
-  }, [router]);
+  const load = () => authed<User>("/auth/me").then(setUser, () => router.replace("/login"));
+  load();
+  window.addEventListener("user-updated", load);
+  return () => window.removeEventListener("user-updated", load);
+}, [router]);
 
   // Red dot on the jobs menu when the office has a job marked as a problem.
   useEffect(() => {
@@ -58,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="text-xs text-muted">{title}</p>
         </div>
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="เมนู">
-          {open ? <X /> : <Menu />}
+          {open ? <ListSortAscending className="rotate-180" /> : <Menu />}
         </button>
         {open && (
           <>
@@ -69,7 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </>
         )}
       </header>
-      <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-4 bg-navy p-3 md:flex">
+      <aside className="sticky top-0 z-10 hidden h-dvh w-72 shrink-0 flex-col gap-4 bg-navy p-3 shadow-[6px_0_16px_rgba(0,0,0,0.18)] md:flex">
         <div className="flex items-center gap-3 px-2 py-3">
           <Image src="/logo.png" alt="" width={64} height={64} className="rounded-full" />
           <p className="text-2xl font-days-one text-yellow">AUNJAI OS</p>

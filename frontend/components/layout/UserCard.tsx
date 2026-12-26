@@ -1,6 +1,7 @@
 import { User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import type { User } from "@/lib/session";
+import { Avatar } from "@/components/ui/Avatar";
 
 const roleLabel: Record<string, string> = {
   Owner: "เจ้าของกิจการ",
@@ -12,8 +13,9 @@ const roleLabel: Record<string, string> = {
 export function UserCard({ user, onClick }: { user: User; onClick?: () => void }) {
   return (
     <Link href="/profile" onClick={onClick} className="hidden md:flex items-center gap-3 rounded-lg hover:bg-navy-light px-3 py-1 text-white transition ">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-white">
-        <UserIcon size={20} />
+      <span className="flex size-8 overflow-hidden rounded-sm " >
+        {/* <UserIcon size={20} /> */}
+        <Avatar key={user.avatarUrl} src={user.avatarUrl} />
       </span>
       <span className="min-w-0 gap-0 flex flex-col">
         <span className="block truncate">{user.fullName}</span>
