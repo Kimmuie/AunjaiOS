@@ -21,6 +21,7 @@ public class AuthService : IAuthService
     public async Task<UserDto> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
         var fullName = request.FullName.Trim();
+        var nickname = Check.Required(request.Nickname, 50, "Nickname");
         var email = request.Email.Trim().ToLowerInvariant();   // emails are stored lower-case
         var phone = request.Phone.Trim();
 
@@ -36,6 +37,7 @@ public class AuthService : IAuthService
         var user = new User
         {
             FullName = fullName,
+            Nickname = nickname,
             Email = email,
             Phone = phone,
             Role = UserRole.Awaiting,                 // an admin/owner must approve before first login

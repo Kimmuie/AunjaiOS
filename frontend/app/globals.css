@@ -30,7 +30,41 @@
 
 @theme inline {
   --font-sans: var(--font-thai), sans-serif;
+  --font-days-one: var(--font-days-one), sans-serif;
 }
 
 body { @apply bg-page text-navy; }
 :focus-visible { @apply outline-2 outline-offset-2 outline-navy-light; }
+
+
+/* ── Custom Scrollbar ───────────────────────────── */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-navy) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--color-navy);
+  border-radius: 0;
+}
+
+*::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:active {
+  background: var(--color-navy);
+}

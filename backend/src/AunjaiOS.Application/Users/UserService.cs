@@ -31,6 +31,13 @@ public class UserService : IUserService
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id, ct)
                    ?? throw new NotFoundException("User not found.");
 
+        // null = leave as it is. The owner's nickname is locked.
+        if (r.Nickname is not null && r.Nickname.Trim() != (user.Nickname ?? ""))
+        {
+            if (user.Role == UserRole.Owner) throw new ForbiddenException("The owner cannot edit the nickname.");
+            user.Nickname = Check.Required(r.Nickname, 50, "Nickname");
+        }
+
         await ApplyProfileAsync(user, r.FullName, r.Phone, r.AvatarUrl, ct);
         await _db.SaveChangesAsync(ct);
         return UserDto.From(user);
@@ -94,7 +101,7 @@ public class UserService : IUserService
         };
 
         return await query
-            .Select(u => new UserDto(u.Id, u.FullName, u.Email, u.Phone, u.Role, u.AvatarUrl))
+            .Select(u => new UserDto(u.Id, u.FullName, u.Email, u.Phone, u.Role, u.AvatarUrl, u.Nickname))
             .ToPagedAsync(q.Page, q.PageSize, ct);
     }
 
