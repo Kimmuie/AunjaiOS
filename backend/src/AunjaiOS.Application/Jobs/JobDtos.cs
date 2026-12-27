@@ -7,11 +7,12 @@ namespace AunjaiOS.Application.Jobs;
 /// One service/AC row. Id = null means "new row".
 /// UnitPrice is for admin/owner only; the server looks the price up from the catalog.
 public record JobItemInput(
-    Guid? Id, ServiceTierType ItemType, AcType AcType, int? Btu, int Qty,
+    Guid? Id, ServiceTierType ItemType, AcType? AcType, int? Btu, int Qty,
     string? Brand, string? Model, string? Note, decimal? UnitPrice = null);
 
 /// One extra charge row. Id = null means "new row".
-public record ExtraChargeInput(Guid? Id, string Description, decimal UnitPrice, int Qty, string? Note);
+public record ExtraChargeInput(Guid? Id, string Description, decimal UnitPrice, int Qty, string? Note,
+    AdjustmentType Type = AdjustmentType.ExtraCharge);   // Discount and Deposit: admin/owner only
 
 /// The whole edit screen, saved in one go. A row that is missing from the list gets removed.
 public record JobWorkRequest(List<JobItemInput>? Items, List<ExtraChargeInput>? ExtraCharges);
@@ -19,7 +20,10 @@ public record JobWorkRequest(List<JobItemInput>? Items, List<ExtraChargeInput>? 
 /// Admin/owner: booking details.
 public record JobRequest(
     Guid CustomerId, Guid? PlaceId, Guid? TeamId, DateOnly ScheduledDate,
-    TimeOnly ScheduledStart, TimeOnly ScheduledEnd, bool Finalize);
+    string? TimeSlot, bool Finalize);   // TimeSlot is free text, e.g. "10:00 - 12:00 น."
+
+/// The number the next finalized job would get. Nothing is reserved.
+public record NextJobNumberDto(string JobNumber);
 
 public record SetJobStatusRequest(JobStatus Status);
 
@@ -35,9 +39,12 @@ public record JobSummaryItemDto(ServiceTierType ItemType, AcType? AcType, int? B
 
 public record JobListDto(
     Guid Id, string? JobNumber, string CustomerName, string? PlaceName, string? GoogleMapsUrl,
-    DateOnly ScheduledDate, TimeOnly ScheduledStart, TimeOnly ScheduledEnd,
+    DateOnly ScheduledDate, string? TimeSlot,
     JobStatus Status, DraftStatus DraftStatus, decimal TotalAmount,
-    IReadOnlyList<JobSummaryItemDto> Items);
+    IReadOnlyList<JobSummaryItemDto> Items, string CustomerPhone, string? TeamName,
+    IReadOnlyList<JobSummaryAdjustmentDto> Adjustments, string? LineId, string? Facebook);
+
+public record JobSummaryAdjustmentDto(AdjustmentType AdjType, string Description, int Qty, decimal Amount);
 
 public record JobItemDto(
     Guid Id, ServiceTierType ItemType, AcType? AcType, int? Btu, int Qty, string? Brand, string? Model,
@@ -50,7 +57,7 @@ public record JobDetailDto(
     Guid Id, string? JobNumber, Guid CustomerId, string CustomerName, string CustomerPhone,
     Guid? PlaceId, string? PlaceName, string? GoogleMapsUrl, decimal? Lat, decimal? Lng,
     Guid? TeamId, string? TeamName,
-    DateOnly ScheduledDate, TimeOnly ScheduledStart, TimeOnly ScheduledEnd,
+    DateOnly ScheduledDate, string? TimeSlot,
     JobStatus Status, DraftStatus DraftStatus,
     decimal TotalAmount, decimal DepositAmount, decimal BalanceDue,
     bool CanChangeStatus, bool CanEditWork,       // so the UI knows which buttons to show

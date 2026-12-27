@@ -46,7 +46,7 @@ export default function TeamsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">รายชื่อทีมช่าง</h2>
-        <Button onClick={() => setTeam("new")} className="flex items-center gap-1"><Plus size={16} />เพิ่มทีม</Button>
+        <Button onClick={() => setTeam("new")} className="flex items-center gap-1"><Plus size={16} />สร้างทีมช่าง</Button>
       </div>
 
       <DragScroll className="gap-4 pb-2">

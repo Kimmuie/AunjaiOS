@@ -23,6 +23,11 @@ public class JobsController : ControllerBase
     public async Task<ActionResult<JobDetailDto>> Get(Guid id, CancellationToken ct) =>
         Ok(await _jobs.GetAsync(id, ct));
 
+    [HttpGet("next-number")]
+    [Authorize(Policy = AuthPolicies.AdminOrOwner)]
+    public async Task<ActionResult<NextJobNumberDto>> NextNumber([FromQuery] DateOnly date, CancellationToken ct) =>
+        Ok(await _jobs.PreviewNumberAsync(date, ct));
+
     [HttpPost]
     [Authorize(Policy = AuthPolicies.AdminOrOwner)]
     public async Task<ActionResult<JobDetailDto>> Create(JobRequest request, CancellationToken ct)

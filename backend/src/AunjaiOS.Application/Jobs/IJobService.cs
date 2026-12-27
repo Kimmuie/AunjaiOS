@@ -5,6 +5,8 @@ public interface IJobService
     Task<PagedResult<JobListDto>> ListAsync(JobQuery query, CancellationToken ct);
     Task<JobDetailDto> GetAsync(Guid id, CancellationToken ct);
 
+    Task<NextJobNumberDto> PreviewNumberAsync(DateOnly date, CancellationToken ct);      // admin/owner
+
     Task<JobDetailDto> CreateAsync(JobRequest request, CancellationToken ct);              // admin/owner
     Task<JobDetailDto> UpdateAsync(Guid id, JobRequest request, CancellationToken ct);     // admin/owner
 

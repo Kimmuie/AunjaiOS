@@ -21,7 +21,6 @@ const sorts = [
   { value: "CountDesc", label: "จำนวนครั้ง (มากไปน้อย)" },
   { value: "CountAsc", label: "จำนวนครั้ง (น้อยไปมาก)" },
   { value: "NameAsc", label: "ชื่อ (ก-ฮ)" },
-  { value: "Newest", label: "ล่าสุด" },
 ];
 const linkPill = "inline-flex items-center gap-2 rounded-full border border-line bg-soft px-4 py-1";
 
@@ -52,9 +51,9 @@ export default function CustomersPage() {
   }, [sort, version]);
 
   const cards = [
-    { label: "ลูกค้าทั้งหมดในระบบ", value: stats?.totalCustomers, color: "text-green-text" },
-    { label: "ใช้บริการซ้ำ", value: stats?.repeatCustomers, color: "text-green-text" },
-    { label: "ครบกำหนดล้างแอร์", value: undefined, color: "text-red-text" }, // TODO: needs service schedules
+    { label: "ลูกค้าทั้งหมดในระบบ", value: stats?.totalCustomers, color: "text-green" },
+    { label: "ใช้บริการซ้ำ", value: stats?.repeatCustomers, color: "text-green" },
+    { label: "ครบกำหนดล้างแอร์", value: undefined, color: "text-red" }, // TODO: needs service schedules
   ];
 
   // A preview only: the server assigns the real number when saving.

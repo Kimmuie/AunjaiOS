@@ -26,15 +26,22 @@ public class JobService : IJobService
         if (q.Status is { } status) query = query.Where(j => j.Status == status);
 
         return await query
-            .OrderBy(j => j.ScheduledDate).ThenBy(j => j.ScheduledStart).ThenBy(j => j.Id)
+            .OrderBy(j => j.ScheduledDate).ThenBy(j => j.TimeSlot).ThenBy(j => j.Id)
             .Select(j => new JobListDto(
                 j.Id, j.JobNumber, j.Customer.Name,
                 j.Place != null ? j.Place.PlaceName : null,
                 j.Place != null ? j.Place.GoogleMapsUrl : null,
-                j.ScheduledDate, j.ScheduledStart, j.ScheduledEnd, j.Status, j.DraftStatus, j.TotalAmount,
+                j.ScheduledDate, j.TimeSlot, j.Status, j.DraftStatus, j.TotalAmount,
                 j.Items.OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
                     .Select(i => new JobSummaryItemDto(i.ItemType, i.AcType, i.Btu, i.Qty))
-                    .ToList()))
+                    .ToList(),
+                j.Customer.ContactPhone,
+                j.Team != null ? j.Team.TeamName : null,
+                j.CostAdjustments.OrderBy(a => a.CreatedAt).ThenBy(a => a.Id)
+                    .Select(a => new JobSummaryAdjustmentDto(a.AdjType, a.Description, a.Qty, a.Amount))
+                    .ToList(),
+                j.Customer.LineId,
+                j.Customer.Facebook))
             .ToPagedAsync(q.Page, q.PageSize, ct);
     }
 
@@ -57,7 +64,7 @@ public class JobService : IJobService
             job.Id, job.JobNumber, job.CustomerId, job.Customer.Name, job.Customer.ContactPhone,
             job.PlaceId, job.Place?.PlaceName, job.Place?.GoogleMapsUrl, job.Place?.Lat, job.Place?.Lng,
             job.TeamId, job.Team?.TeamName,
-            job.ScheduledDate, job.ScheduledStart, job.ScheduledEnd, job.Status, job.DraftStatus,
+            job.ScheduledDate, job.TimeSlot, job.Status, job.DraftStatus,
             job.TotalAmount, deposit, Math.Max(0, job.TotalAmount - deposit),
             CanChangeStatus: canAct && (IsOffice || job.Status != JobStatus.Completed),
             CanEditWork: canAct && (IsOffice || job.Status != JobStatus.Completed),
@@ -69,6 +76,12 @@ public class JobService : IJobService
                 .Select(a => new JobAdjustmentDto(a.Id, a.AdjType, a.Description, a.UnitPrice, a.Qty,
                                                   a.Amount, a.Note))
                 .ToList());
+    }
+
+    public async Task<NextJobNumberDto> PreviewNumberAsync(DateOnly date, CancellationToken ct)
+    {
+        EnsureOffice();
+        return new NextJobNumberDto(await NextJobNumberAsync(date, ct));
     }
 
     // ------------------------------------------------------------ admin: booking
@@ -86,13 +99,17 @@ public class JobService : IJobService
     public async Task<JobDetailDto> UpdateAsync(Guid id, JobRequest r, CancellationToken ct)
     {
         EnsureOffice();
-        var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == id, ct)
+        var job = await _db.Jobs
+                      .Include(j => j.Items)
+                      .Include(j => j.CostAdjustments)
+                      .FirstOrDefaultAsync(j => j.Id == id, ct)
                   ?? throw new NotFoundException("Job not found.");
 
         if (job.DraftStatus == DraftStatus.Finalized && !r.Finalize)
             throw new ConflictException("A finalized job cannot go back to draft.");
 
         await FillBookingAsync(job, r, ct);
+        await RecalculateTotalAsync(job, job.Items, job.CostAdjustments, ct);
         await SaveWithJobNumberAsync(ct);
         return await GetAsync(id, ct);
     }
@@ -112,8 +129,9 @@ public class JobService : IJobService
         if (items.Count > MaxRows || extras.Count > MaxRows)
             throw new BadRequestException($"At most {MaxRows} rows per list.");
 
-        await ApplyItemsAsync(job, items, ct);
-        ApplyExtraCharges(job, extras);
+        var keptItems = await ApplyItemsAsync(job, items, ct);
+        var keptCosts = ApplyExtraCharges(job, extras);
+        await RecalculateTotalAsync(job, keptItems, keptCosts, ct);
         job.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);   // one call = one transaction: all rows are saved, or none
@@ -187,7 +205,7 @@ public class JobService : IJobService
 
     // ------------------------------------------------------------ work helpers
 
-    private async Task ApplyItemsAsync(Job job, List<JobItemInput> inputs, CancellationToken ct)
+    private async Task<List<JobItem>> ApplyItemsAsync(Job job, List<JobItemInput> inputs, CancellationToken ct)
     {
         var existing = job.Items.ToDictionary(i => i.Id);
         EnsureKnownIds(inputs.Select(i => i.Id), existing.Keys);
@@ -202,7 +220,9 @@ public class JobService : IJobService
         foreach (var input in inputs)
         {
             if (!Enum.IsDefined(input.ItemType)) throw new BadRequestException("Item type is not valid.");
-            if (!Enum.IsDefined(input.AcType)) throw new BadRequestException("AC type is not valid.");
+            // Only a buy-back has no AC type.
+            if (input.AcType is null ? input.ItemType != ServiceTierType.BuyBack : !Enum.IsDefined(input.AcType.Value))
+                throw new BadRequestException("AC type is not valid.");
             if (input.Qty is < 1 or > 100) throw new BadRequestException("Quantity must be between 1 and 100.");
             if (input.Btu is < 1 or > 200_000) throw new BadRequestException("BTU is not valid.");
             if (input.UnitPrice is not null && !IsOffice)
@@ -244,31 +264,31 @@ public class JobService : IJobService
 
         _db.JobItems.RemoveRange(existing.Values.Except(kept).ToList());   // soft delete
 
-        job.TotalAmount = kept.Sum(i => i.LineTotal);   // extra charges are added next
+        return kept;
     }
 
-    private void ApplyExtraCharges(Job job, List<ExtraChargeInput> inputs)
+    private List<JobCostAdjustment> ApplyExtraCharges(Job job, List<ExtraChargeInput> inputs)
     {
-        // Only ExtraCharge rows are editable here. Discounts and deposits are never touched.
+        // A technician only works with extra charges: discounts and deposits stay untouched.
         var existing = job.CostAdjustments
-            .Where(a => a.AdjType == AdjustmentType.ExtraCharge)
+            .Where(a => IsOffice || a.AdjType == AdjustmentType.ExtraCharge)
             .ToDictionary(a => a.Id);
-        var discounts = job.CostAdjustments
-            .Where(a => a.AdjType == AdjustmentType.Discount)
-            .Sum(a => a.Amount);
+        var untouched = job.CostAdjustments.Where(a => !existing.ContainsKey(a.Id)).ToList();
         EnsureKnownIds(inputs.Select(i => i.Id), existing.Keys);
 
         var kept = new List<JobCostAdjustment>();
 
         foreach (var input in inputs)
         {
+            if (!Enum.IsDefined(input.Type)) throw new BadRequestException("Cost type is not valid.");
+            if (input.Type != AdjustmentType.ExtraCharge && !IsOffice)
+                throw new ForbiddenException("Only an admin or owner can add a discount or deposit.");
             if (input.Qty is < 1 or > 1000) throw new BadRequestException("Quantity must be between 1 and 1000.");
 
             var isNew = input.Id is null;
-            var row = isNew
-                ? new JobCostAdjustment { JobId = job.Id, AdjType = AdjustmentType.ExtraCharge }
-                : existing[input.Id!.Value];
+            var row = isNew ? new JobCostAdjustment { JobId = job.Id } : existing[input.Id!.Value];
 
+            row.AdjType = input.Type;
             row.Description = Check.Required(input.Description, 200, "Description");
             row.UnitPrice = Check.InRange(input.UnitPrice, 0, 1_000_000, "Unit price");
             row.Qty = input.Qty;
@@ -281,7 +301,26 @@ public class JobService : IJobService
 
         _db.JobCostAdjustments.RemoveRange(existing.Values.Except(kept).ToList());
 
-        job.TotalAmount = Math.Max(0, job.TotalAmount + kept.Sum(a => a.Amount) - discounts);
+        return kept.Concat(untouched).ToList();
+    }
+
+    private const decimal VatRate = 0.07m;   // m = decimal, the right type for money
+
+    /// The one place the total is calculated. A deposit is a part payment, so it is not subtracted here.
+    private async Task RecalculateTotalAsync(
+        Job job, IEnumerable<JobItem> items, IEnumerable<JobCostAdjustment> costs, CancellationToken ct)
+    {
+        // A buy-back is money the shop pays the customer, so it is subtracted.
+        var total = items.Sum(i => i.ItemType == ServiceTierType.BuyBack ? -i.LineTotal : i.LineTotal)
+            + costs.Where(a => a.AdjType == AdjustmentType.ExtraCharge).Sum(a => a.Amount)
+            - costs.Where(a => a.AdjType == AdjustmentType.Discount).Sum(a => a.Amount);
+        total = Math.Max(0, total);
+
+        // Companies pay VAT on top of the price.
+        if (await _db.Customers.AnyAsync(c => c.Id == job.CustomerId && c.Type == CustomerType.Company, ct))
+            total += Math.Round(total * VatRate, 2, MidpointRounding.AwayFromZero);
+
+        job.TotalAmount = total;
     }
 
     /// Rejects ids that belong to another job (or don't exist), and the same id sent twice.
@@ -296,8 +335,8 @@ public class JobService : IJobService
 
     private async Task FillBookingAsync(Job job, JobRequest r, CancellationToken ct)
     {
-        if (r.ScheduledEnd <= r.ScheduledStart)
-            throw new BadRequestException("End time must be after start time.");
+        var timeSlot = Check.Optional(r.TimeSlot, 200, "Time");
+        if (r.Finalize && timeSlot is null) throw new BadRequestException("Time is required.");
         if (!await _db.Customers.AnyAsync(c => c.Id == r.CustomerId, ct))
             throw new BadRequestException("Customer not found.");
         if (r.PlaceId is { } placeId &&
@@ -310,8 +349,7 @@ public class JobService : IJobService
         job.PlaceId = r.PlaceId;
         job.TeamId = r.TeamId;
         job.ScheduledDate = r.ScheduledDate;
-        job.ScheduledStart = r.ScheduledStart;
-        job.ScheduledEnd = r.ScheduledEnd;
+        job.TimeSlot = timeSlot;
 
         if (r.Finalize)
         {
@@ -320,19 +358,20 @@ public class JobService : IJobService
         }
     }
 
-    /// AJ-670514-02 = Buddhist year 67, May 14, second job of that day.
+    /// AJS-26000001 = year 2026, first job of that year.
     private async Task<string> NextJobNumberAsync(DateOnly date, CancellationToken ct)
     {
-        var prefix = $"AJ-{(date.Year + 543) % 100:D2}{date.Month:D2}{date.Day:D2}-";
+        var prefix = $"AJS-{date.Year % 100:D2}";
 
         // IgnoreQueryFilters: include deleted jobs, so a number is never reused.
-        var used = await _db.Jobs.IgnoreQueryFilters()
+        var last = await _db.Jobs.IgnoreQueryFilters()
             .Where(j => j.JobNumber != null && j.JobNumber.StartsWith(prefix))
-            .Select(j => j.JobNumber!)
-            .ToListAsync(ct);
+            .OrderByDescending(j => j.JobNumber)   // fixed width, so text order = number order
+            .Select(j => j.JobNumber)
+            .FirstOrDefaultAsync(ct);
 
-        var last = used.Select(n => int.Parse(n[prefix.Length..])).DefaultIfEmpty(0).Max();
-        return $"{prefix}{last + 1:D2}";
+        var next = last is null ? 1 : int.Parse(last[prefix.Length..]) + 1;
+        return $"{prefix}{next:D6}";
     }
 
     /// The unique index on job_number is the safety net if two admins finalize at the same moment.

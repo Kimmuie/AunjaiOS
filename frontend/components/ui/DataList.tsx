@@ -15,6 +15,7 @@ type Props<T> = {
   rowKey: (row: T) => string;
   searchText: (row: T) => string;
   filter?: { label: string; options: { value: string; label: string }[]; match: (row: T, value: string) => boolean };
+  top?: React.ReactNode; // your own filter bar, replaces the built-in search
   toolbar?: React.ReactNode; // extra controls, e.g. a sort dropdown
   add?: { label: string; onClick: () => void };
   onEdit?: (row: T) => void;
@@ -23,7 +24,7 @@ type Props<T> = {
   pageSize?: number;
 };
 
-export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar, add, onEdit, canEdit, pinned = [], pageSize = 10 }: Props<T>) {
+export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar, top, add, onEdit, canEdit, pinned = [], pageSize = 10 }: Props<T>) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
   const [page, setPage] = useState(1);
@@ -37,7 +38,7 @@ export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar
 
   return (
     <div>
-      <div className="rounded-t-xl border-x border-t border-line bg-white p-4 flex flex-wrap gap-3">
+      {top ? <div className="rounded-t-xl border-x border-t border-line bg-white p-3">{top}</div> : <div className="rounded-t-xl border-x border-t border-line bg-white p-4 flex flex-wrap gap-3">
         <label className="flex min-w-48 flex-1 items-center gap-2 rounded-lg border border-line bg-page px-3">
           <Search size={16} />
           <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
@@ -52,7 +53,7 @@ export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar
         {add && (
           <Button onClick={add.onClick} className="flex items-center gap-2"><Plus size={16} />{add.label}</Button>
         )}
-      </div>
+      </div>}
 
       <div className="overflow-x-auto border border-line bg-white">
         <table className="w-full whitespace-nowrap text-sm">
@@ -64,7 +65,7 @@ export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar
           </thead>
           <tbody>
             {visible.map((row) => (
-              <tr key={rowKey(row)} className="border-t border-line font-semibold">
+              <tr key={rowKey(row)} className="border-t border-line font-semibold align-top">
                 {columns.map((c) => <td key={c.header} className="px-4 py-3 text-center first:text-left">{c.cell(row)}</td>)}
                 {onEdit && (
                   <td className="px-4 py-2 text-center">

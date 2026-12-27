@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 
 type Props = {
   trigger: React.ReactNode; // what is on the button
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; detail?: string[] }[]; // detail = small lines under the label
   selected: string[];
   onChange: (selected: string[]) => void;
   multiple?: boolean; // false = pick one and close
@@ -23,7 +23,7 @@ export function Picker({ trigger, options, selected, onChange, multiple = false,
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const found = options.filter((o) => o.label.toLowerCase().includes(search.trim().toLowerCase()));
+  const found = options.filter((o) => [o.label, ...(o.detail ?? [])].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
 
   // Place the panel under the button, or above it when there is no room below.
   useEffect(() => {
@@ -54,7 +54,7 @@ export function Picker({ trigger, options, selected, onChange, multiple = false,
       </span>
       {/* popover: floats above everything (even a modal) and closes on outside click or Esc */}
       <div ref={panel} id={id} popover="auto" onToggle={(e) => { setOpen(e.newState === "open"); setSearch(""); }}
-        className="inset-auto m-0 w-64 rounded-2xl border border-line bg-white p-3 text-navy shadow-xl">
+        className="inset-auto m-0 w-72 rounded-2xl border border-line bg-white p-3 text-navy shadow-xl">
         <label className="flex items-center gap-2 rounded-lg border border-line bg-page px-3">
           <Search size={16} />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={placeholder} aria-label={placeholder}
@@ -64,10 +64,13 @@ export function Picker({ trigger, options, selected, onChange, multiple = false,
         <ul className="mt-2 overflow-y-auto" style={{ maxHeight: `${visible * 2}rem` }}>
           {found.map((o) => (
             <li key={o.value}>
-              <label className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-sm hover:bg-soft">
+              <label className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-soft">
                 <input type="checkbox" checked={selected.includes(o.value)} onChange={() => pick(o.value)}
                   className="size-4 shrink-0 cursor-pointer appearance-none rounded border border-line checked:bg-yellow" />
-                <span className="truncate">{o.label}</span>
+                <span className="min-w-0">
+                  <span className={`block truncate ${o.detail ? "font-bold" : ""}`}>{o.label}</span>
+                  {o.detail?.map((line, i) => <span key={i} className="block text-xs text-muted">{line}</span>)}
+                </span>
               </label>
             </li>
           ))}

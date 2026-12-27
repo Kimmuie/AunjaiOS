@@ -1,5 +1,155 @@
-import { EmptyPage } from "@/components/layout/EmptyPage";
+"use client";
 
-export default function Page() {
-  return <EmptyPage title="จัดการงานบริการ" />;
+import { CalendarDays, List, Plus, Search, X } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { Customer } from "@/components/customers/shared";
+import { CreateJobModal } from "@/components/jobs/CreateJobModal";
+import { JobActions } from "@/components/jobs/JobActions";
+import { JobCalendar } from "@/components/jobs/JobCalendar";
+import { baht, byAppointment, deposit, states, statuses, stateOf, summary, thaiDate, today, type Job } from "@/components/jobs/types";
+import { toast } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { DataList } from "@/components/ui/DataList";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { Pill } from "@/components/ui/Pill";
+import { authed } from "@/lib/session";
+
+/** The API sends at most 100 rows per page, so keep asking until we have them all. */
+async function fetchAll<T>(path: string) {
+  const all: T[] = [];
+  for (let page = 1; ; page++) {
+    const r = await authed<{ items: T[]; totalCount: number }>(`${path}?page=${page}&pageSize=100`);
+    all.push(...r.items);
+    if (r.items.length === 0 || all.length >= r.totalCount) return all;
+  }
+}
+
+const noSubscribe = () => () => {};
+
+const sorts: { value: string; label: string; compare: (a: Job, b: Job) => number }[] = [
+  { value: "id-desc", label: "รหัสงาน (มากไปน้อย)", compare: (a, b) => (b.jobNumber ?? "~").localeCompare(a.jobNumber ?? "~") }, // drafts count as newest
+  { value: "id-asc", label: "รหัสงาน (น้อยไปมาก)", compare: (a, b) => (a.jobNumber ?? "~").localeCompare(b.jobNumber ?? "~") },
+  { value: "amount-desc", label: "ยอดเงิน (มากไปน้อย)", compare: (a, b) => b.totalAmount - a.totalAmount },
+  { value: "amount-asc", label: "ยอดเงิน (น้อยไปมาก)", compare: (a, b) => a.totalAmount - b.totalAmount },
+  { value: "time-asc", label: "เวลานัดหมาย (ก่อนไปหลัง)", compare: byAppointment(1) },
+  { value: "time-desc", label: "เวลานัดหมาย (หลังไปก่อน)", compare: byAppointment(-1) },
+];
+
+export default function JobsPage() {
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [teams, setTeams] = useState<{ id: string; teamName: string }[]>([]);
+  const [view, setView] = useState<"list" | "calendar">("list");
+  const [search, setSearch] = useState("");
+  const [team, setTeam] = useState("");
+  const [status, setStatus] = useState("");
+  // "Today" is only known in the browser, so the server renders an empty date.
+  const now = useSyncExternalStore(noSubscribe, today, () => "");
+  const [pickedDay, setDay] = useState<string | null>(null); // null = not picked yet, "" = cleared
+  const day = pickedDay ?? now; // shared by both views; "" shows every date in the list
+  const [sort, setSort] = useState(sorts[0].value);
+  const [creating, setCreating] = useState(false);
+  const [version, setVersion] = useState(0); // bump to reload
+
+  useEffect(() => {
+    const fail = (e: Error) => toast(e.message);
+    fetchAll<Job>("/jobs").then(setJobs, fail);
+    fetchAll<Customer>("/customers").then(setCustomers, fail);
+    authed<{ id: string; teamName: string }[]>("/teams").then(setTeams, fail);
+  }, [version]);
+
+  const found = jobs
+    .filter((j) => `${j.jobNumber ?? ""} ${j.customerName} ${j.customerPhone} ${j.placeName ?? ""} ${j.lineId ?? ""} ${j.facebook ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()))
+    .filter((j) => (!team || j.teamName === team) && (!status || stateOf(j) === status));
+  // The list and the number cards follow the date. With no date they show everything.
+  const ofDay = jobs.filter((j) => !day || j.scheduledDate === day);
+  const rows = found
+    .filter((j) => !day || j.scheduledDate === day)
+    .sort(sorts.find((s) => s.value === sort)?.compare);
+
+  const cards = [
+    { label: "งานบริการทั้งหมด", count: ofDay.length, color: "" },
+    ...Object.entries(statuses).map(([key, s]) => ({ label: s.label, count: ofDay.filter((j) => stateOf(j) === key).length, color: s.text })),
+  ];
+
+  const filters = (
+    <div className="flex flex-wrap items-stretch gap-2 2xl:flex-nowrap">
+      <label className="flex min-w-40 flex-1 items-center gap-2 rounded-lg border border-line bg-page px-3">
+        <Search size={16} className="shrink-0" />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหารายการ" aria-label="ค้นหา"
+          className="w-full min-w-0 bg-transparent py-2 text-sm outline-none" />
+      </label>
+      {view === "list" && (
+        <Dropdown className="shrink-0" value={sort} onChange={setSort} title="เรียงตาม" options={sorts} />
+      )}
+      <Dropdown className="shrink-0" value={team} onChange={setTeam}
+        title="ทีมช่าง" options={[{ value: "", label: "ทั้งหมด" }, ...teams.map((t) => ({ value: t.teamName, label: t.teamName }))]} />
+      <Dropdown className="shrink-0" value={status} onChange={setStatus}
+        title="สถานะ" options={[{ value: "", label: "ทั้งหมด" }, ...Object.entries(states).map(([value, s]) => ({ value, label: s.label }))]} />
+      {view === "list" && (
+        <div className="flex h-10.5 shrink-0 items-center gap-1 rounded-lg border border-line bg-page px-3 text-sm">
+          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="วันที่นัดหมาย" className="bg-transparent outline-none cursor-pointer" />
+        </div>
+      )}
+      <div className="flex h-10.5 shrink-0 rounded-lg border border-line p-1">
+        {([["list", List, "มุมมองรายการ"], ["calendar", CalendarDays, "มุมมองปฏิทิน"]] as const).map(([v, Icon, label]) => (
+          <button key={v} type="button" onClick={() => setView(v)} aria-label={label} aria-pressed={view === v}
+            className={`flex cursor-pointer items-center rounded-md px-3 ${view === v ? "bg-navy text-white" : "hover:bg-soft"}`}>
+            <Icon size={16} />
+          </button>
+        ))}
+      </div>
+      <Button onClick={() => setCreating(true)} className="flex h-10.5 shrink-0 items-center gap-2 whitespace-nowrap"><Plus size={16} /><span><span className="hidden 2xl:inline">เปิด</span>ใบงานใหม่</span></Button>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold">รายการงานบริการ (Service Job Management)</h1>
+        <p className="text-sm text-muted">ศูนย์ติดตามและจ่ายงานบริการช่างแอร์ ตรวจสอบสถานะงาน</p>
+      </div>
+
+      {view === "list" && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          {cards.map((c) => (
+            <Card key={c.label}>
+              <p className="text-xs text-muted">{c.label}</p>
+              <p className={`text-2xl font-bold ${c.color}`}>{c.count} <span className="text-xs font-normal">งาน</span></p>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {view === "calendar" ? (
+        <>
+          <Card className="p-3!">{filters}</Card>
+          <JobCalendar jobs={found} day={day || now} onDayChange={setDay} onShowList={() => setView("list")} />
+        </>
+      ) : (
+        <DataList top={filters} rows={rows} rowKey={(j) => j.id} searchText={() => ""} pageSize={15}
+          columns={[
+            { header: "รหัสงาน", cell: (j) => `#${j.jobNumber ?? "Draft"}` },
+            { header: "ข้อมูลลูกค้า", cell: (j) => (
+              <div className="w-40 whitespace-normal text-left font-normal">
+                <b>{j.customerName}</b>
+                <p>{j.placeName}</p>
+                <p>โทร: {j.customerPhone}</p>
+                {j.lineId && <p>LINE: {j.lineId}</p>}
+                {j.facebook && <p>FB: {j.facebook}</p>}
+              </div>) },
+            { header: "ประเภทบริการ", cell: (j) => <ul className="min-w-48 whitespace-normal text-left font-normal">{summary(j).map((line, i) => <li key={i}>{line}</li>)}</ul> },
+            { header: "ทีมช่าง", cell: (j) => <span className="rounded bg-soft px-3 py-1 text-xs">{j.teamName ?? "-"}</span> },
+            { header: "นัดหมาย & สถานะ", cell: (j) => (
+              <div className="flex flex-col items-center gap-1 font-normal"><Pill {...states[stateOf(j)]} />{!day && <p>{thaiDate(j.scheduledDate)}</p>}<p>{j.timeSlot ?? "ไม่กำหนดเวลา"}</p></div>) },
+            { header: "ยอดเงิน", cell: (j) => (
+              <div>{baht(j.totalAmount)}{deposit(j) > 0 && <p className="text-xs font-normal text-muted">คงเหลือ {baht(Math.max(0, j.totalAmount - deposit(j)))}</p>}</div>) },
+            { header: "จัดการ", cell: () => <JobActions /> },
+          ]} />
+      )}
+
+      {creating && <CreateJobModal customers={customers} teams={teams} onClose={() => setCreating(false)} onSaved={() => setVersion((v) => v + 1)} />}
+    </div>
+  );
 }
