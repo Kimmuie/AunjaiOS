@@ -133,4 +133,10 @@ public class LedgerSettingsService : ILedgerSettingsService
         if (await _db.LedgerItems.AnyAsync(i => i.CategoryId == categoryId && i.Name.ToLower() == lower && i.Id != exceptId, ct))
             throw new ConflictException("This category already has an item with this name.");
     }
+
+    private static void EnsureNotSystem(string name)
+    {
+        if (name is "ค่าพนักงาน" or "ค่าบริการ")
+            throw new ConflictException("This system category cannot be changed or removed.");
+    }
 }

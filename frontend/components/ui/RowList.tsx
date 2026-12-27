@@ -25,7 +25,7 @@ export function RowList<T extends { key: string }>({ title, rows, onChange, crea
         <div key={row.key} className="space-y-2 rounded-xl border border-l-4 border-line border-l-yellow p-3">
           <div className="flex items-center justify-between">
             <span className="flex size-6 items-center justify-center rounded-full bg-yellow text-xs font-bold">{i + 1}</span>
-            <button type="button" aria-label={`ลบรายการที่ ${i + 1}`} className="cursor-pointer"
+            <button type="button" aria-label={`ลบรายการที่ ${i + 1}`} className="cursor-pointer hover:text-red-text"
               onClick={() => onChange(rows.filter((r) => r.key !== row.key))}>
               <Trash2 size={16} />
             </button>

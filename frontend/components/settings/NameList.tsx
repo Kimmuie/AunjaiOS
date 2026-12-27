@@ -10,7 +10,7 @@ type Row = { id: string; name: string; categoryId?: string; categoryName?: strin
 
 // One entry per tab. All three are "a name, sometimes with a category".
 export const nameLists = {
-  categories: { path: "/settings/ledger/categories", header: "ชื่อหมวดหมู่", add: "สร้างหมวดหมู่การเงิน", withCategory: false, locked: ["ค่าพนักงาน"] },
+  categories: { path: "/settings/ledger/categories", header: "ชื่อหมวดหมู่", add: "สร้างหมวดหมู่การเงิน", withCategory: false, locked: ["ค่าพนักงาน", "ค่าบริการ"] },
   items: { path: "/settings/ledger/items", header: "ชื่อรายการ", add: "สร้างรายการการเงิน", withCategory: true, locked: [] },
   equipment: { path: "/equipment", header: "ชื่ออุปกรณ์", add: "สร้างรายการอุปกรณ์", withCategory: false, locked: [] },
 };

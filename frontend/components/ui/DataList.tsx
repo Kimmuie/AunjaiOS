@@ -15,6 +15,7 @@ type Props<T> = {
   rowKey: (row: T) => string;
   searchText: (row: T) => string;
   filter?: { label: string; options: { value: string; label: string }[]; match: (row: T, value: string) => boolean };
+  toolbar?: React.ReactNode; // extra controls, e.g. a sort dropdown
   add?: { label: string; onClick: () => void };
   onEdit?: (row: T) => void;
   canEdit?: (row: T) => boolean;
@@ -22,7 +23,7 @@ type Props<T> = {
   pageSize?: number;
 };
 
-export function DataList<T>({ columns, rows, rowKey, searchText, filter, add, onEdit, canEdit, pinned = [], pageSize = 10 }: Props<T>) {
+export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar, add, onEdit, canEdit, pinned = [], pageSize = 10 }: Props<T>) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
   const [page, setPage] = useState(1);
@@ -42,6 +43,7 @@ export function DataList<T>({ columns, rows, rowKey, searchText, filter, add, on
           <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="ค้นหาชื่อรายการ" aria-label="ค้นหา" className="w-full bg-transparent py-2 text-sm outline-none" />
         </label>
+        {toolbar}
         {filter && (
           <Dropdown title={filter.label} value={selected} className="min-w-52" 
             options={[{ value: "", label: "ทั้งหมด" }, ...filter.options]}

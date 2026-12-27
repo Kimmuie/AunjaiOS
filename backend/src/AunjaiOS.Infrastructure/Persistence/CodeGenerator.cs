@@ -9,7 +9,7 @@ public class CodeGenerator : ICodeGenerator
     // The SQL is a constant (never built from user input), so there is no injection risk.
     private static readonly Dictionary<CodeKind, (string Sql, string Prefix, int Digits)> Rules = new()
     {
-        [CodeKind.Customer] = ("SELECT nextval('customer_code_seq') AS \"Value\"", "CUS-", 5)
+        [CodeKind.Customer] = ("SELECT nextval('customer_code_seq') AS \"Value\"", "CUS-", 6)
     };
 
     private readonly ApplicationDbContext _db;
