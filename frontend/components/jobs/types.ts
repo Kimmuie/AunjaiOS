@@ -1,3 +1,6 @@
+import { Eye, FileText, Pencil, ReceiptText } from "lucide-react";
+import type { RowAction } from "@/components/ui/RowActions";
+
 export type JobStatus = "Pending" | "InProgress" | "Completed" | "Problem";
 export type Job = {
   id: string; jobNumber: string | null; customerName: string; customerPhone: string; lineId: string | null; facebook: string | null; placeName: string | null;
@@ -13,7 +16,7 @@ export const itemTypes: Record<string, string> = {
 };
 export const acTypes: Record<string, string> = { Wall: "แอร์ติดผนัง", Ceiling: "แอร์แขวน", Concealed: "แอร์เปลือยฝังฝ้า", FourWay: "แอร์ 4 ทิศทาง" };
 export const statuses: Record<JobStatus, { label: string; color: string; text: string; edge: string }> = {
-  Pending: { label: "รอเริ่มงาน", color: "bg-soft text-muted border-line", text: "text-muted", edge: "border-l-muted" },
+  Pending: { label: "รอเริ่มงาน", color: "bg-soft text-muted border-line", text: "text-muted", edge: "border-l-line" },
   InProgress: { label: "กำลังดำเนินการ", color: "bg-yellow-soft text-yellow-text border-yellow", text: "text-yellow", edge: "border-l-yellow" },
   Completed: { label: "เสร็จสิ้น", color: "bg-green-soft text-green-text border-green", text: "text-green", edge: "border-l-green" },
   Problem: { label: "มีปัญหา", color: "bg-red-soft text-red-text border-red", text: "text-red", edge: "border-l-red" },
@@ -55,3 +58,19 @@ export const byAppointment = (direction: 1 | -1) => (a: Job, b: Job) => {
   return direction * a.scheduledDate.localeCompare(b.scheduledDate)
     || (x === null || y === null ? Number(x === null) - Number(y === null) : direction * (x - y));
 };
+
+/** One job with everything the edit form needs (GET /jobs/{id}). */
+export type JobDetail = {
+  id: string; jobNumber: string | null; customerId: string; customerName: string; placeId: string | null; teamId: string | null;
+  scheduledDate: string; timeSlot: string | null; status: JobStatus; draftStatus: Job["draftStatus"];
+  items: { id: string; itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null; unitPrice: number }[];
+  adjustments: { id: string; adjType: Job["adjustments"][number]["adjType"]; description: string; unitPrice: number; qty: number; note: string | null }[];
+};
+
+// TODO: view, quotation and receipt. Disabled until they are built.
+export const jobActions = (onEdit: () => void): RowAction[] => [
+  { label: "ดูรายละเอียด", icon: Eye, disabled: true },
+  { label: "แก้ไข", icon: Pencil, onClick: onEdit },
+  { label: "ใบเสนอราคา", icon: FileText, disabled: true },
+  { label: "ใบเสร็จ", icon: ReceiptText, disabled: true },
+];

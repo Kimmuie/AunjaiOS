@@ -114,6 +114,19 @@ public class JobService : IJobService
         return await GetAsync(id, ct);
     }
 
+    public async Task DeactivateAsync(Guid id, CancellationToken ct)
+    {
+        EnsureOffice();
+        var job = await _db.Jobs
+                      .Include(j => j.Items)
+                      .Include(j => j.CostAdjustments)
+                      .FirstOrDefaultAsync(j => j.Id == id, ct)
+                  ?? throw new NotFoundException("Job not found.");
+
+        _db.Jobs.Remove(job);   // becomes a soft delete; the loaded rows go with it
+        await _db.SaveChangesAsync(ct);
+    }
+
     // ------------------------------------------------------------ lead + admin: work
 
     public async Task<JobDetailDto> SaveWorkAsync(Guid id, JobWorkRequest r, CancellationToken ct)

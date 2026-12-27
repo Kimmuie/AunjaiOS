@@ -41,6 +41,14 @@ public class JobsController : ControllerBase
     public async Task<ActionResult<JobDetailDto>> Update(Guid id, JobRequest request, CancellationToken ct) =>
         Ok(await _jobs.UpdateAsync(id, request, ct));
 
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = AuthPolicies.AdminOrOwner)]
+    public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
+    {
+        await _jobs.DeactivateAsync(id, ct);
+        return NoContent();
+    }
+
     [HttpPut("{id:guid}/work")]
     public async Task<ActionResult<JobDetailDto>> SaveWork(Guid id, JobWorkRequest request, CancellationToken ct) =>
         Ok(await _jobs.SaveWorkAsync(id, request, ct));

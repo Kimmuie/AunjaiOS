@@ -1,35 +1,37 @@
 "use client";
 
-import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Phone } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, MapPin, Phone } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Pill } from "@/components/ui/Pill";
-import { JobActions } from "./JobActions";
-import { baht, byAppointment, states, stateOf, summary, thaiDate, today, type Job } from "./types";
+import { RowActions } from "@/components/ui/RowActions";
+import { baht, jobActions, states, stateOf, summary, thaiDate, today, type Job } from "./types";
 
 const key = (d: Date) => d.toLocaleDateString("sv-SE"); // yyyy-mm-dd in local time
 const weekDays = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"];
-const shown = 4; // cards in the side panel
+const step = 5; // cards shown at first, and added by each "show more"
 
 type Props = {
   jobs: Job[];
   day: string; // the selected date, shared with the list view
   onDayChange: (day: string) => void;
-  onShowList: () => void;
+  compare: (a: Job, b: Job) => number; // order of the day schedule
+  onEdit: (id: string) => void;
 };
 
-export function JobCalendar({ jobs, day, onDayChange, onShowList }: Props) {
+export function JobCalendar({ jobs, day, onDayChange, compare, onEdit }: Props) {
+  const [more, setMore] = useState({ day, count: step });
+  const shown = more.day === day ? more.count : step; // another date starts from the top again
   const [month, setMonth] = useState(() => new Date(`${day.slice(0, 7)}-01T00:00`)); // opens on the selected month
   const offset = (month.getDay() + 6) % 7; // weeks start on Monday
   const weeks = Math.ceil((offset + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7);
   const dates = Array.from({ length: weeks * 7 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i - offset + 1));
   const move = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
-  const chosen = jobs.filter((j) => j.scheduledDate === day).sort(byAppointment(1));
+  const chosen = jobs.filter((j) => j.scheduledDate === day).sort(compare);
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[1fr_22rem]">
-      <Card className="overflow-x-auto p-0!">
+    <div className="grid gap-4 xl:grid-cols-[1fr_24rem]">
+      <Card className="self-start overflow-x-auto p-0!">
         <div className="flex items-center justify-center gap-4 py-3">
           <Button variant="secondary" className="p-2!" aria-label="เดือนก่อน" onClick={() => move(-1)}><ChevronLeft size={16} /></Button>
           <h2 className="min-w-48 text-center text-xl font-bold">{month.toLocaleDateString("th-TH", { month: "long", year: "numeric" })}</h2>
@@ -40,17 +42,21 @@ export function JobCalendar({ jobs, day, onDayChange, onShowList }: Props) {
           {dates.map((d) => {
             const list = jobs.filter((j) => j.scheduledDate === key(d));
             const inMonth = d.getMonth() === month.getMonth();
+            const selected = key(d) === day;
             return (
-              <button key={key(d)} type="button" onClick={() => onDayChange(key(d))} aria-pressed={key(d) === day}
-                className={`flex min-h-24 cursor-pointer flex-col justify-between gap-1 border p-2 text-left ${key(d) === day ? "border-yellow bg-yellow-soft" : inMonth ? "border-line" : "border-line bg-soft text-muted"}`}>
+              <button key={key(d)} type="button" onClick={() => onDayChange(key(d))} aria-pressed={selected}
+                className={`flex min-h-30 cursor-pointer flex-col justify-between gap-1 border p-2 text-left ${selected ? "border-yellow bg-yellow-soft" : inMonth ? "border-line" : "border-line bg-soft text-muted"}`}>
                 <span className="flex w-full items-center justify-between">
-                  {inMonth ? <b className={`rounded px-2 py-0.5 ${list.length ? "bg-soft" : "bg-red-soft text-red-text"}`}>{list.length} งาน</b> : <span />}
-                  <span className={key(d) === today() ? "flex size-6 items-center justify-center rounded-full bg-navy text-white" : ""}>{d.getDate()}</span>
+                  {inMonth ? <b className={`rounded px-2 py-0.5 ${selected ? "bg-yellow text-navy" : list.length ? "bg-soft" : "bg-red-soft text-red-text"}`}>{list.length} งาน</b> : <span />}
+                  {/* selected = yellow circle, today = navy circle */}
+                  <span className={`flex size-6 items-center justify-center rounded-full ${selected ? "bg-yellow font-bold text-navy" : key(d) === today() ? "bg-navy text-white" : ""}`}>{d.getDate()}</span>
                 </span>
                 <span>
                   {Object.entries(states).map(([state, s]) => {
                     const count = list.filter((j) => stateOf(j) === state).length;
-                    return count > 0 && <span key={state} className={`block ${s.text}`}>{s.label} {count}</span>;
+                    // The full word for "in progress" does not fit in a day box.
+                    const label = state === "InProgress" ? "ดำเนินการ" : s.label;
+                    return count > 0 && <span key={state} className={`block whitespace-nowrap ${s.text}`}>{label} {count}</span>;
                   })}
                 </span>
               </button>
@@ -59,31 +65,55 @@ export function JobCalendar({ jobs, day, onDayChange, onShowList }: Props) {
         </div>
       </Card>
 
-      <Card className="space-y-3">
-        <h3 className="flex justify-between gap-2 font-bold"><span>ตารางงานวันที่เลือก: {thaiDate(day)}</span><span className="text-sm">{chosen.length} งาน</span></h3>
-        {chosen.length === 0 && <p className="py-6 text-center text-sm text-muted">ไม่มีงานในวันนี้</p>}
-        {chosen.slice(0, shown).map((j) => (
-          <div key={j.id} className={`space-y-1 rounded-xl border border-l-4 border-line p-3 text-sm ${states[stateOf(j)].edge}`}>
-            <p className="flex items-center justify-between gap-2">
-              <span><span className="mr-2 rounded bg-soft px-2 py-1 text-xs font-bold">{j.teamName ?? "-"}</span>{j.timeSlot ?? "-"}</span>
-              <b>{baht(j.totalAmount)}</b>
-            </p>
-            <p className="font-bold">{j.customerName}</p>
-            <p className="flex items-center gap-2"><Phone size={14} />{j.customerPhone}</p>
-            <p className="flex items-center gap-2"><MapPin size={14} className="shrink-0" />{j.placeName}</p>
-            <ul className="border-t border-line pt-1">{summary(j).map((line, i) => <li key={i}>{line}</li>)}</ul>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="flex items-center gap-2">#{j.jobNumber ?? "Draft"}<Pill {...states[stateOf(j)]} /></span>
-              <JobActions />
-            </div>
+      {/* On wide screens the panel is taken out of the flow, so the calendar alone sets the row height. */}
+      <div className="relative">
+        <Card className="flex max-h-[40rem] flex-col gap-3 xl:absolute xl:inset-0 xl:max-h-none">
+          <h3 className="flex justify-between gap-2 pb-3 font-bold">
+            <span>ตารางงานวันที่เลือก: {thaiDate(day)}</span>
+            {/* <span className="shrink-0 text-sm">{chosen.length} งาน</span> */}
+          </h3>
+          {/* key: a new date starts scrolled to the top */}
+          <div key={day} className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+            {chosen.length === 0 && <p className="py-6 text-center text-sm text-muted">ไม่มีงานในวันนี้</p>}
+            {chosen.slice(0, shown).map((j) => <DayCard key={j.id} job={j} onEdit={() => onEdit(j.id)} />)}
           </div>
-        ))}
-        {chosen.length > shown && (
-          <Button variant="secondary" className="flex w-full items-center justify-center gap-2" onClick={onShowList}>
-            ดูรายการทั้งหมด {chosen.length} งานของวันนี้<ArrowRight size={16} />
-          </Button>
-        )}
-      </Card>
+          {chosen.length > shown && (
+            <Button variant="secondary" className="flex w-full shrink-0 items-center justify-center gap-2"
+              onClick={() => setMore({ day, count: shown + step })}>
+              แสดงเพิ่มอีก {Math.min(step, chosen.length - shown)} งาน<ChevronDown size={16} />
+            </Button>
+          )}
+        </Card>
+      </div>
     </div>
+  );
+}
+
+/** One job in the day schedule. The left edge shows the status. */
+function DayCard({ job: j, onEdit }: { job: Job; onEdit: () => void }) {
+  const state = states[stateOf(j)];
+  return (
+    <article title={state.label} className={`rounded-xl border border-l-4 border-line p-4 text-sm ${state.edge}`}>
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 rounded-md bg-line px-2 py-1 text-xs font-bold">{j.teamName ?? "-"}</span>
+          <span className="truncate text-muted">{j.timeSlot ?? "-"}</span>
+        </div>
+        <b className="shrink-0 text-base">{baht(j.totalAmount)}</b>
+      </header>
+
+      <p className="mt-3 text-base font-bold">{j.customerName}</p>
+      <p className="mt-1 flex items-center gap-2 text-muted"><Phone size={14} className="shrink-0" />{j.customerPhone}</p>
+      <p className="mt-1 flex items-start gap-2 text-muted"><MapPin size={14} className="mt-0.5 shrink-0" />{j.placeName ?? "-"}</p>
+
+      <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-muted">
+        {summary(j).map((line, i) => <li key={i}>{line}</li>)}
+      </ul>
+
+      <footer className="mt-4 flex items-center justify-between gap-2">
+        <span className="text-muted">{j.jobNumber ? `#${j.jobNumber}` : "Draft"}</span>
+        <RowActions actions={jobActions(onEdit)} />
+      </footer>
+    </article>
   );
 }

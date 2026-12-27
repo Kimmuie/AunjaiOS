@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Pagination } from "@/components/ui/Pagination";
+import { RowActions, type RowAction } from "@/components/ui/RowActions";
 
 export type Column<T> = { header: string; cell: (row: T) => React.ReactNode };
 
@@ -20,11 +21,12 @@ type Props<T> = {
   add?: { label: string; onClick: () => void };
   onEdit?: (row: T) => void;
   canEdit?: (row: T) => boolean;
+  actions?: (row: T) => RowAction[]; // more buttons under จัดการ, after the edit button
   pinned?: T[]; // always on top: ignores search, filter and pages
   pageSize?: number;
 };
 
-export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar, top, add, onEdit, canEdit, pinned = [], pageSize = 10 }: Props<T>) {
+export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar, top, add, onEdit, canEdit, actions, pinned = [], pageSize = 10 }: Props<T>) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
   const [page, setPage] = useState(1);
@@ -35,6 +37,12 @@ export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar
   const pages = Math.max(1, Math.ceil(found.length / pageSize));
   const current = Math.min(page, pages);
   const visible = [...pinned, ...found.slice((current - 1) * pageSize, current * pageSize)];
+
+  const manage = !!(onEdit || actions); // is there a จัดการ column?
+  const buttons = (row: T): RowAction[] => [
+    ...(onEdit && canEdit?.(row) !== false ? [{ label: "แก้ไข", icon: Pencil, onClick: () => onEdit(row) }] : []),
+    ...(actions?.(row) ?? []),
+  ];
 
   return (
     <div>
@@ -60,20 +68,14 @@ export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar
           <thead className="bg-navy text-white">
             <tr>
               {columns.map((c) => <th key={c.header} className="px-4 py-3 text-center first:text-left">{c.header}</th>)}
-              {onEdit && <th className="px-4 py-3">จัดการ</th>}
+              {manage && <th className="px-4 py-3">จัดการ</th>}
             </tr>
           </thead>
           <tbody>
             {visible.map((row) => (
               <tr key={rowKey(row)} className="border-t border-line font-semibold align-top">
                 {columns.map((c) => <td key={c.header} className="px-4 py-3 text-center first:text-left">{c.cell(row)}</td>)}
-                {onEdit && (
-                  <td className="px-4 py-2 text-center">
-                    {canEdit?.(row) !== false && <Button variant="secondary" aria-label="แก้ไข" className="p-2!" onClick={() => onEdit(row)}>
-                      <Pencil size={14} />
-                    </Button>}
-                  </td>
-                )}
+                {manage && <td className="px-4 py-2"><RowActions actions={buttons(row)} /></td>}
               </tr>
             ))}
           </tbody>

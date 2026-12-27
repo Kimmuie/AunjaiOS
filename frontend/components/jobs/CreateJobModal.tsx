@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MapCard, mapsUrl, typeLabel, type Customer } from "@/components/customers/shared";
-import { toast } from "@/components/ui/Alert";
+import { confirmAlert, toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Modal } from "@/components/ui/Modal";
@@ -11,10 +11,10 @@ import { RowList } from "@/components/ui/RowList";
 import { TextField } from "@/components/ui/TextField";
 import { authed } from "@/lib/session";
 import { Choices } from "./Choices";
-import { acTypes, baht, describe, itemTypes, statuses, today, toOptions } from "./types";
+import { acTypes, baht, describe, itemTypes, statuses, today, toOptions, type JobDetail } from "./types";
 
-type Item = { key: string; kind: string; acType: string; btu: string; qty: string; brand: string; model: string; price: string; note: string };
-type Cost = { key: string; kind: string; description: string; price: string; qty: string; note: string };
+type Item = { key: string; id?: string; saved?: { kind: string; acType: string; btu: string; price: number }; kind: string; acType: string; btu: string; qty: string; brand: string; model: string; price: string; note: string };
+type Cost = { key: string; id?: string; kind: string; description: string; price: string; qty: string; note: string };
 type Service = { acType: string; btuMin: number | null; btuMax: number | null; isActive: boolean; tiers: { tierType: string; price: number | null }[] };
 
 const costTypes: Record<string, string> = { Deposit: "เก็บค่ามัดจำ", Discount: "ส่วนลด", ExtraCharge: "ค่าใช้จ่ายเพิ่มเติม" };
@@ -26,21 +26,54 @@ const blank = { name: "", type: "Individual" as Customer["type"], taxId: "", com
 const newKey = () => Math.random().toString(36).slice(2);
 const send = <T,>(path: string, method: string, body: unknown) => authed<T>(path, { method, body: JSON.stringify(body) });
 
-type Props = { customers: Customer[]; teams: { id: string; teamName: string }[]; onClose: () => void; onSaved: () => void };
+// A saved job turned back into what the form holds.
+const itemRows = (job: JobDetail): Item[] => job.items.map((i) => {
+  const acType = i.acType ?? "Wall";
+  const btu = i.btu?.toString() ?? "";
+  return { key: i.id, id: i.id, saved: { kind: i.itemType, acType, btu, price: i.unitPrice }, kind: i.itemType, acType, btu,
+    qty: String(i.qty), brand: i.brand ?? "", model: i.model ?? "", price: i.unitPrice ? String(i.unitPrice) : "", note: i.note ?? "" };
+});
+const costRows = (job: JobDetail): Cost[] => job.adjustments.map((a) =>
+  ({ key: a.id, id: a.id, kind: a.adjType, description: a.description, price: String(a.unitPrice), qty: String(a.qty), note: a.note ?? "" }));
 
-export function CreateJobModal({ customers, teams, onClose, onSaved }: Props) {
-  const [picked, setPicked] = useState<string[]>([]); // "customerId|placeId"
-  const [who, setWho] = useState(blank);
-  const [url, setUrl] = useState("");
+type Props = {
+  job?: JobDetail; // given = edit this job, missing = create a new one
+  customers: Customer[];
+  teams: { id: string; teamName: string }[];
+  onClose: () => void;
+  onSaved: () => void;
+};
+
+export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Props) {
+  function fromCustomer(id: string) {
+    const [customerId, placeId] = id.split("|");
+    const c = customers.find((x) => x.id === customerId)!;
+    const p = c.places.find((x) => x.id === placeId);
+    return { c, p, values: { name: c.name, type: c.type, taxId: c.taxId ?? "", companyAddress: c.companyAddress ?? "",
+      lineId: c.lineId ?? "", facebook: c.facebook ?? "", contactPhone: c.contactPhone, address: p?.placeName ?? "" } };
+  }
+
+  // The customer and place this job already has.
+  const [start] = useState(() => {
+    if (!job) return { picked: [] as string[], who: blank, url: "" };
+    const id = `${job.customerId}|${job.placeId}`;
+    const { p, values } = fromCustomer(id);
+    return { picked: [id], who: values, url: p?.googleMapsUrl ?? "" };
+  });
+  const [picked, setPicked] = useState(start.picked); // "customerId|placeId"
+  const [who, setWho] = useState(start.who);
+  const [url, setUrl] = useState(start.url);
   const [itemKind, setItemKind] = useState("Normal");
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<Item[]>(() => (job ? itemRows(job) : []));
   const [costKind, setCostKind] = useState("Deposit");
-  const [costs, setCosts] = useState<Cost[]>([]);
-  const [when, setWhen] = useState({ date: today(), timeSlot: "", teamId: "", status: "Pending" as string });
+  const [costs, setCosts] = useState<Cost[]>(() => (job ? costRows(job) : []));
+  const [when, setWhen] = useState(() => ({ date: job?.scheduledDate ?? today(), timeSlot: job?.timeSlot ?? "",
+    teamId: job?.teamId ?? "", status: (job?.status ?? "Pending") as string }));
   const [number, setNumber] = useState("");
   const [services, setServices] = useState<Service[]>([]);
   const [busy, setBusy] = useState(false);
-  const made = useRef<{ customerId?: string; placeId?: string; jobId?: string }>({}); // reused if a save is retried
+  const made = useRef<{ customerId?: string; placeId?: string; jobId?: string }>({ jobId: job?.id }); // reused if a save is retried
+  const finalized = job?.draftStatus === "Finalized"; // cannot go back to draft
 
   useEffect(() => {
     authed<{ services: Service[] }>("/catalog/matrix").then((m) => setServices(m.services), (e: Error) => toast(e.message));
@@ -48,9 +81,9 @@ export function CreateJobModal({ customers, teams, onClose, onSaved }: Props) {
 
   // Shows the number this job would get. A draft does not reserve it.
   useEffect(() => {
-    if (!when.date) return;
+    if (job || !when.date) return;
     authed<{ jobNumber: string }>(`/jobs/next-number?date=${when.date}`).then((r) => setNumber(r.jobNumber), (e: Error) => toast(e.message));
-  }, [when.date]);
+  }, [job, when.date]);
 
   const set = (patch: Partial<typeof blank>) => {
     made.current.customerId = undefined;
@@ -69,14 +102,6 @@ export function CreateJobModal({ customers, teams, onClose, onSaved }: Props) {
   // The company address fills สถานที่ until the user types something else there.
   const changeCompanyAddress = (companyAddress: string) =>
     set(!who.address || who.address === who.companyAddress ? { companyAddress, address: withAddress(companyAddress) } : { companyAddress });
-
-  function fromCustomer(id: string) {
-    const [customerId, placeId] = id.split("|");
-    const c = customers.find((x) => x.id === customerId)!;
-    const p = c.places.find((x) => x.id === placeId);
-    return { c, p, values: { name: c.name, type: c.type, taxId: c.taxId ?? "", companyAddress: c.companyAddress ?? "",
-      lineId: c.lineId ?? "", facebook: c.facebook ?? "", contactPhone: c.contactPhone, address: p?.placeName ?? "" } };
-  }
 
   function pick(ids: string[]) {
     setPicked(ids);
@@ -116,7 +141,9 @@ export function CreateJobModal({ customers, teams, onClose, onSaved }: Props) {
   }
   // Ask for a price when the type has none of its own, or the catalog has none for this size.
   const needsPrice = (i: Item) => ownPrice.includes(i.kind) || ((i.btu !== "" || i.acType === "FourWay") && catalogPrice(i) === null);
-  const priceOf = (i: Item) => (needsPrice(i) ? Number(i.price) : (catalogPrice(i) ?? 0));
+  // A saved row keeps its old price until its type or size changes (the server does the same).
+  const savedPrice = (i: Item) => (i.saved && i.saved.kind === i.kind && i.saved.acType === i.acType && i.saved.btu === i.btu ? i.saved.price : null);
+  const priceOf = (i: Item) => (needsPrice(i) ? Number(i.price) : (savedPrice(i) ?? catalogPrice(i) ?? 0));
 
   const lines = [
     ...items.map((i) => ({ key: i.key,
@@ -155,14 +182,28 @@ export function CreateJobModal({ customers, teams, onClose, onSaved }: Props) {
       if (!made.current.jobId) made.current.jobId = (await send<{ id: string }>("/jobs", "POST", { ...booking, finalize: false })).id;
       const path = `/jobs/${made.current.jobId}`;
       await send(`${path}/work`, "PUT", {
-        items: items.map((i) => ({ itemType: i.kind, acType: i.kind === "BuyBack" ? null : i.acType, btu: Number(i.btu) || null,
+        items: items.map((i) => ({ id: i.id, itemType: i.kind, acType: i.kind === "BuyBack" ? null : i.acType, btu: Number(i.btu) || null,
           qty: Number(i.qty), brand: i.brand, model: i.model, note: i.note, unitPrice: needsPrice(i) && i.price ? Number(i.price) : null })),
-        extraCharges: costs.map((c) => ({ type: c.kind, description: c.kind === "Deposit" ? costTypes.Deposit : c.description,
+        extraCharges: costs.map((c) => ({ id: c.id, type: c.kind, description: c.kind === "Deposit" ? costTypes.Deposit : c.description,
           unitPrice: Number(c.price), qty: c.kind === "ExtraCharge" ? Number(c.qty) : 1, note: c.note })),
       });
       await send(path, "PUT", { ...booking, finalize });
-      if (finalize && when.status !== "Pending") await send(`${path}/status`, "PUT", { status: when.status });
-      toast(finalize ? "สร้างใบงานแล้ว" : "บันทึกร่างแล้ว");
+      if (finalize && when.status !== (job?.status ?? "Pending")) await send(`${path}/status`, "PUT", { status: when.status });
+      toast(!finalize ? "บันทึกร่างแล้ว" : job ? "บันทึกการแก้ไขแล้ว" : "สร้างใบงานแล้ว");
+      onSaved();
+      onClose();
+    } catch (err) {
+      toast((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  async function deactivate() {
+    if (!job || !(await confirmAlert({ title: "ปิดใช้งานใบงานนี้?", description: `#${job.jobNumber ?? "Draft"} ${job.customerName}`, confirmText: "ปิดใช้งาน" }))) return;
+    setBusy(true);
+    try {
+      await authed(`/jobs/${job.id}`, { method: "DELETE" });
+      toast("ปิดใช้งานแล้ว");
       onSaved();
       onClose();
     } catch (err) {
@@ -172,7 +213,8 @@ export function CreateJobModal({ customers, teams, onClose, onSaved }: Props) {
   }
 
   return (
-    <Modal title="เปิดใบงานบริการใหม่" subtitle={`#${number || "…"} (Auto)`} showClose onClose={close}>
+    <Modal title={job ? "แก้ไขใบงานบริการ" : "เปิดใบงานบริการใหม่"} showClose onClose={close}
+      subtitle={job ? `#${job.jobNumber ?? "Draft"}` : `#${number || "…"} (Auto)`}>
       {/* Enter in a text box must not save the form by accident */}
       <form onSubmit={save} onKeyDown={(e) => e.key === "Enter" && e.target instanceof HTMLInputElement && e.preventDefault()}>
         <div className="max-h-[65dvh] space-y-5 overflow-y-auto p-6">
@@ -294,10 +336,13 @@ export function CreateJobModal({ customers, teams, onClose, onSaved }: Props) {
             <p className="flex justify-between border-t border-line pt-2 text-lg font-bold"><span>ยอดรวมสุทธิโดยประมาณ</span><span>{baht(total)}</span></p>
           </section>
         </div>
-        <footer className="flex justify-between border-t border-line px-6 py-4">
-          <Button variant="secondary" onClick={close}>ยกเลิก</Button>
+        <footer className="flex flex-wrap justify-between gap-2 border-t border-line px-6 py-4">
           <div className="flex gap-2">
-            <Button type="submit" variant="secondary" value="draft" formNoValidate disabled={busy}>บันทึกร่าง</Button>
+            <Button variant="secondary" onClick={close}>ยกเลิก</Button>
+            {job && <Button variant="danger" disabled={busy} onClick={deactivate}>ปิดใช้งาน</Button>}
+          </div>
+          <div className="flex gap-2">
+            {!finalized && <Button type="submit" variant="secondary" value="draft" formNoValidate disabled={busy}>บันทึกร่าง</Button>}
             <Button type="submit" disabled={busy}>บันทึก</Button>
           </div>
         </footer>

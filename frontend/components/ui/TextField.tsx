@@ -1,8 +1,7 @@
-
 "use client";
 
 import { Eye, EyeOff, type LucideIcon } from "lucide-react";
-import { useState, type ComponentProps } from "react";
+import { useRef, useState, type ComponentProps } from "react";
 
 type Props = ComponentProps<"input"> & {
   label: string;
@@ -20,14 +19,30 @@ export function TextField({
   ...props
 }: Props) {
   const [show, setShow] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const isPassword = type === "password";
+  const isDate = type === "date";
   const inputType = isPassword && show ? "text" : type;
+
+  const openDatePicker = () => {
+    if (isDate && !readOnly) {
+      inputRef.current?.showPicker();
+    }
+  };
 
   return (
     <label className="block text-sm font-semibold text-muted">
       {label} {required && <span className="text-red-text">*</span>}
 
-      <span className={`mt-1 flex items-center gap-2 rounded-lg text-muted  ${readOnly ? " px-1" : " px-3 border border-line bg-page"}`}>
+      <span
+        onClick={openDatePicker}
+        className={`mt-1 flex items-center gap-2 rounded-lg text-muted ${
+          readOnly
+            ? "px-1"
+            : "border border-line bg-page px-3"
+        } ${isDate && !readOnly ? "cursor-pointer" : ""}`}
+      >
         {Icon && <Icon size={18} />}
 
         {readOnly ? (
@@ -37,12 +52,15 @@ export function TextField({
         ) : (
           <input
             {...props}
+            ref={inputRef}
             value={value}
             defaultValue={defaultValue}
             required={required}
             readOnly={readOnly}
             type={inputType}
-            className="w-full min-w-0 bg-transparent py-2.5 text-base font-normal text-muted outline-none"
+            className={`w-full min-w-0 bg-transparent py-2.5 text-base font-normal text-muted outline-none ${
+              isDate ? "cursor-pointer" : ""
+            }`}
           />
         )}
 

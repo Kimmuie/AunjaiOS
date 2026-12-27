@@ -4,9 +4,8 @@ import { CalendarDays, List, Plus, Search, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Customer } from "@/components/customers/shared";
 import { CreateJobModal } from "@/components/jobs/CreateJobModal";
-import { JobActions } from "@/components/jobs/JobActions";
 import { JobCalendar } from "@/components/jobs/JobCalendar";
-import { baht, byAppointment, deposit, states, statuses, stateOf, summary, thaiDate, today, type Job } from "@/components/jobs/types";
+import { baht, byAppointment, deposit, states, statuses, stateOf, jobActions, summary, thaiDate, today, type Job, type JobDetail } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -49,7 +48,9 @@ export default function JobsPage() {
   const [pickedDay, setDay] = useState<string | null>(null); // null = not picked yet, "" = cleared
   const day = pickedDay ?? now; // shared by both views; "" shows every date in the list
   const [sort, setSort] = useState(sorts[0].value);
+  const [daySort, setDaySort] = useState("time-asc"); // the calendar's day schedule starts in time order
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<JobDetail | null>(null);
   const [version, setVersion] = useState(0); // bump to reload
 
   useEffect(() => {
@@ -58,6 +59,11 @@ export default function JobsPage() {
     fetchAll<Customer>("/customers").then(setCustomers, fail);
     authed<{ id: string; teamName: string }[]>("/teams").then(setTeams, fail);
   }, [version]);
+
+  const edit = (id: string) => authed<JobDetail>(`/jobs/${id}`).then((job) => {
+    if (customers.some((c) => c.id === job.customerId)) setEditing(job);
+    else toast("กำลังโหลดข้อมูลลูกค้า กรุณาลองอีกครั้ง");
+  }, (e: Error) => toast(e.message));
 
   const found = jobs
     .filter((j) => `${j.jobNumber ?? ""} ${j.customerName} ${j.customerPhone} ${j.placeName ?? ""} ${j.lineId ?? ""} ${j.facebook ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()))
@@ -80,16 +86,15 @@ export default function JobsPage() {
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหารายการ" aria-label="ค้นหา"
           className="w-full min-w-0 bg-transparent py-2 text-sm outline-none" />
       </label>
-      {view === "list" && (
-        <Dropdown className="shrink-0" value={sort} onChange={setSort} title="เรียงตาม" options={sorts} />
-      )}
+      <Dropdown className="shrink-0" value={view === "list" ? sort : daySort} onChange={view === "list" ? setSort : setDaySort}
+        title="เรียงตาม" options={sorts} />
       <Dropdown className="shrink-0" value={team} onChange={setTeam}
         title="ทีมช่าง" options={[{ value: "", label: "ทั้งหมด" }, ...teams.map((t) => ({ value: t.teamName, label: t.teamName }))]} />
       <Dropdown className="shrink-0" value={status} onChange={setStatus}
         title="สถานะ" options={[{ value: "", label: "ทั้งหมด" }, ...Object.entries(states).map(([value, s]) => ({ value, label: s.label }))]} />
       {view === "list" && (
         <div className="flex h-10.5 shrink-0 items-center gap-1 rounded-lg border border-line bg-page px-3 text-sm">
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="วันที่นัดหมาย" className="bg-transparent outline-none cursor-pointer" />
+          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="วันที่นัดหมาย" className="bg-transparent outline-none" />
         </div>
       )}
       <div className="flex h-10.5 shrink-0 rounded-lg border border-line p-1">
@@ -125,7 +130,7 @@ export default function JobsPage() {
       {view === "calendar" ? (
         <>
           <Card className="p-3!">{filters}</Card>
-          <JobCalendar jobs={found} day={day || now} onDayChange={setDay} onShowList={() => setView("list")} />
+          <JobCalendar jobs={found} day={day || now} onDayChange={setDay} compare={sorts.find((s) => s.value === daySort)!.compare} onEdit={edit} />
         </>
       ) : (
         <DataList top={filters} rows={rows} rowKey={(j) => j.id} searchText={() => ""} pageSize={15}
@@ -145,11 +150,12 @@ export default function JobsPage() {
               <div className="flex flex-col items-center gap-1 font-normal"><Pill {...states[stateOf(j)]} />{!day && <p>{thaiDate(j.scheduledDate)}</p>}<p>{j.timeSlot ?? "ไม่กำหนดเวลา"}</p></div>) },
             { header: "ยอดเงิน", cell: (j) => (
               <div>{baht(j.totalAmount)}{deposit(j) > 0 && <p className="text-xs font-normal text-muted">คงเหลือ {baht(Math.max(0, j.totalAmount - deposit(j)))}</p>}</div>) },
-            { header: "จัดการ", cell: () => <JobActions /> },
-          ]} />
+          ]}
+          actions={(j) => jobActions(() => edit(j.id))} />
       )}
 
-      {creating && <CreateJobModal customers={customers} teams={teams} onClose={() => setCreating(false)} onSaved={() => setVersion((v) => v + 1)} />}
+      {(creating || editing) && <CreateJobModal job={editing ?? undefined} customers={customers} teams={teams}
+        onClose={() => { setCreating(false); setEditing(null); }} onSaved={() => setVersion((v) => v + 1)} />}
     </div>
   );
 }
