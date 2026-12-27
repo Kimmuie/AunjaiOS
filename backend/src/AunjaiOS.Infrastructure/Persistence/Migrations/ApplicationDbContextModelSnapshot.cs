@@ -763,6 +763,49 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                     b.ToTable("ledger_items", (string)null);
                 });
 
+            modelBuilder.Entity("AunjaiOS.Domain.Entities.MonthlyExpense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("PayDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("pay_day");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_monthly_expenses");
+
+                    b.ToTable("monthly_expenses", (string)null);
+                });
+
             modelBuilder.Entity("AunjaiOS.Domain.Entities.Promotion", b =>
                 {
                     b.Property<Guid>("Id")

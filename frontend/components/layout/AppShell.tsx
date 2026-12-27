@@ -34,7 +34,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     authed<{ totalCount: number }>("/jobs?status=Problem").then((r) => setHasProblem(r.totalCount > 0), () => {});
   }, [user, pathname]);
 
-  if (!user) return <p className="p-6 text-muted">กำลังโหลด…</p>;
+  if (!user) return (
+    <>
+      <p className="p-6 text-muted">กำลังโหลด…</p>
+      <div hidden>{children}</div>
+    </>
+  );
 
   const nav = user.role === "Technician" ? technicianNav : officeNav;
   const title = nav.find((n) => n.href === pathname)?.label ?? "จัดการโปรไฟล์";

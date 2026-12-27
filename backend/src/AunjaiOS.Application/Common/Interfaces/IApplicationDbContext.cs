@@ -32,6 +32,7 @@ public interface IApplicationDbContext
     DbSet<LedgerCategory> LedgerCategories { get; }
     DbSet<LedgerItem> LedgerItems { get; }
     DbSet<LedgerEntry> LedgerEntries { get; }
+    DbSet<MonthlyExpense> MonthlyExpenses { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

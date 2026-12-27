@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Modal } from "@/components/ui/Modal";
 import { TextField } from "@/components/ui/TextField";
+import { toast } from "@/components/ui/Alert";
 
 export type FormField = {
   name: string;
@@ -38,7 +39,7 @@ export function FormModal({ title, fields, onClose, onSubmit, onDeactivate }: Pr
       await onSubmit(values);
       onClose();
     } catch (err) {
-      setError((err as Error).message); // shown inside: a toast would hide behind the modal
+      toast((err as Error).message);
       setBusy(false);
     }
   }
@@ -76,7 +77,6 @@ export function FormModal({ title, fields, onClose, onSubmit, onDeactivate }: Pr
             </div>
           ))}
         </div>
-        {error && <p role="alert" className="px-6 pb-2 text-sm text-red-text">{error}</p>}
         <footer className="flex justify-between border-t border-line px-6 py-4">
           <div className="flex gap-2">
             <Button variant="secondary" onClick={onClose}>ยกเลิก</Button>

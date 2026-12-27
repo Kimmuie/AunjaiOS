@@ -93,8 +93,8 @@ public class TeamService : ITeamService
     {
         var team = await FindTeamAsync(id, ct);
 
-        if (await _db.TeamMembers.AnyAsync(m => m.TeamId == id, ct))
-            throw new ConflictException("Remove all members before deleting the team.");
+        var members = await _db.TeamMembers.Where(m => m.TeamId == id).ToListAsync(ct);
+            _db.TeamMembers.RemoveRange(members);   // soft delete
         if (await _db.Jobs.AnyAsync(j => j.TeamId == id, ct))
             throw new ConflictException("This team has service jobs and cannot be deleted.");
 
@@ -118,8 +118,8 @@ public class TeamService : ITeamService
                    ?? throw new NotFoundException("User not found.");
         if (user.Role != UserRole.Technician)
             throw new BadRequestException("Only users with the Technician role can join a team.");
-        if (await _db.TeamMembers.AnyAsync(m => m.UserId == r.UserId, ct))
-            throw new ConflictException("This technician already belongs to a team.");
+        if (await _db.TeamMembers.AnyAsync(m => m.TeamId == teamId && m.UserId == r.UserId, ct))
+            throw new ConflictException("This technician is already in this team.");
 
         if (r.MemberRole == MemberRole.Lead) await DemoteOtherLeadsAsync(teamId, null, ct);
 

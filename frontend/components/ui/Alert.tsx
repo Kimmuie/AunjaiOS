@@ -28,6 +28,14 @@ export function AlertHost() {
   const [message, setMessage] = useState<{ id: number; text: string }>();
   const [pending, setPending] = useState<Pending>();
   const dialog = useRef<HTMLDialogElement>(null);
+  const tray = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+  const box = tray.current;
+  if (!message || !box) return;
+  if (box.matches(":popover-open")) box.hidePopover();
+  box.showPopover();
+}, [message]);
 
   useEffect(() => {
     let id = 0;
@@ -59,7 +67,8 @@ export function AlertHost() {
 
   return (
     <>
-      <div role="status" className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+      <div ref={tray} popover="manual" role="status"
+  className="pointer-events-none fixed inset-x-0 top-4 bottom-auto m-0 w-full max-w-none justify-center overflow-visible border-0 bg-transparent p-0 px-4 open:flex">
         {message && (
           <p key={message.id}
             className="rounded-lg bg-white border border-line px-4 py-2.5 text-sm font-semibold text-red-text shadow-lg transition duration-300 starting:-translate-y-8 starting:opacity-0">
