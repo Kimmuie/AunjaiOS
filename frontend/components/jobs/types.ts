@@ -1,4 +1,4 @@
-import { Eye, FileText, Pencil, ReceiptText } from "lucide-react";
+import { Eye, FileText, Pencil, Receipt } from "lucide-react";
 import type { RowAction } from "@/components/ui/RowActions";
 
 export type JobStatus = "Pending" | "InProgress" | "Completed" | "Problem";
@@ -59,18 +59,20 @@ export const byAppointment = (direction: 1 | -1) => (a: Job, b: Job) => {
     || (x === null || y === null ? Number(x === null) - Number(y === null) : direction * (x - y));
 };
 
-/** One job with everything the edit form needs (GET /jobs/{id}). */
+/** One job with everything the view and edit popups need (GET /jobs/{id}). */
 export type JobDetail = {
-  id: string; jobNumber: string | null; customerId: string; customerName: string; placeId: string | null; teamId: string | null;
-  scheduledDate: string; timeSlot: string | null; status: JobStatus; draftStatus: Job["draftStatus"];
-  items: { id: string; itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null; unitPrice: number }[];
+  id: string; jobNumber: string | null; customerId: string; customerName: string; customerPhone: string;
+  placeId: string | null; placeName: string | null; googleMapsUrl: string | null; lat: number | null; lng: number | null;
+  teamId: string | null; teamName: string | null; scheduledDate: string; timeSlot: string | null;
+  status: JobStatus; draftStatus: Job["draftStatus"]; totalAmount: number; balanceDue: number;
+  items: { id: string; itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null; unitPrice: number; lineTotal: number; edited: boolean }[];
   adjustments: { id: string; adjType: Job["adjustments"][number]["adjType"]; description: string; unitPrice: number; qty: number; note: string | null }[];
 };
 
-// TODO: view, quotation and receipt. Disabled until they are built.
-export const jobActions = (onEdit: () => void): RowAction[] => [
-  { label: "ดูรายละเอียด", icon: Eye, disabled: true },
+// TODO: quotation and receipt. Disabled until they are built.
+export const jobActions = (onView: () => void, onEdit: () => void): RowAction[] => [
+  { label: "ดูรายละเอียด", icon: Eye, onClick: onView },
   { label: "แก้ไข", icon: Pencil, onClick: onEdit },
   { label: "ใบเสนอราคา", icon: FileText, disabled: true },
-  { label: "ใบเสร็จ", icon: ReceiptText, disabled: true },
+  { label: "ใบเสร็จ", icon: Receipt, disabled: true },
 ];

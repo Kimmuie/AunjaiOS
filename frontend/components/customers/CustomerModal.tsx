@@ -133,7 +133,7 @@ export function CustomerModal({ customer: c, nextCode, onClose, onSaved }: Props
                   <TextField label="Google Maps URL" type="url" value={row.url} onChange={(e) => update({ url: e.target.value })} placeholder="เว้นว่าง = กรอกอัตโนมัติโดยระบบ" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-muted">Map</h3>
+                  <h3 className="text-sm font-semibold text-muted">แผนที่</h3>
                   <MapCard address={row.address} url={row.url ?? ""} />
                 </div>
               </div>

@@ -48,7 +48,7 @@ public record JobSummaryAdjustmentDto(AdjustmentType AdjType, string Description
 
 public record JobItemDto(
     Guid Id, ServiceTierType ItemType, AcType? AcType, int? Btu, int Qty, string? Brand, string? Model,
-    string? Note, decimal UnitPrice, decimal LineTotal, bool NeedsPrice);
+    string? Note, decimal UnitPrice, decimal LineTotal, bool NeedsPrice, bool Edited);
 
 public record JobAdjustmentDto(
     Guid Id, AdjustmentType AdjType, string Description, decimal UnitPrice, int Qty, decimal Amount, string? Note);

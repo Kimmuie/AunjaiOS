@@ -253,7 +253,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
               <TextField label="Google Maps URL" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="เว้นว่าง = กรอกอัตโนมัติโดยระบบ" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-muted">Map</h3>
+              <h3 className="text-sm font-semibold text-muted">แผนที่</h3>
               <MapCard address={who.address} url={url} />
             </div>
           </div>

@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Customer } from "@/components/customers/shared";
 import { CreateJobModal } from "@/components/jobs/CreateJobModal";
 import { JobCalendar } from "@/components/jobs/JobCalendar";
+import { ViewJobModal } from "@/components/jobs/ViewJobModal";
 import { baht, byAppointment, deposit, states, statuses, stateOf, jobActions, summary, thaiDate, today, type Job, type JobDetail } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -51,6 +52,7 @@ export default function JobsPage() {
   const [daySort, setDaySort] = useState("time-asc"); // the calendar's day schedule starts in time order
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<JobDetail | null>(null);
+  const [viewing, setViewing] = useState<JobDetail | null>(null);
   const [version, setVersion] = useState(0); // bump to reload
 
   useEffect(() => {
@@ -60,10 +62,12 @@ export default function JobsPage() {
     authed<{ id: string; teamName: string }[]>("/teams").then(setTeams, fail);
   }, [version]);
 
-  const edit = (id: string) => authed<JobDetail>(`/jobs/${id}`).then((job) => {
+  const load = (id: string, open: (job: JobDetail) => void) => authed<JobDetail>(`/jobs/${id}`).then(open, (e: Error) => toast(e.message));
+  const edit = (job: JobDetail) => {
     if (customers.some((c) => c.id === job.customerId)) setEditing(job);
     else toast("กำลังโหลดข้อมูลลูกค้า กรุณาลองอีกครั้ง");
-  }, (e: Error) => toast(e.message));
+  };
+  const actions = (id: string) => jobActions(() => load(id, setViewing), () => load(id, edit));
 
   const found = jobs
     .filter((j) => `${j.jobNumber ?? ""} ${j.customerName} ${j.customerPhone} ${j.placeName ?? ""} ${j.lineId ?? ""} ${j.facebook ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()))
@@ -130,7 +134,7 @@ export default function JobsPage() {
       {view === "calendar" ? (
         <>
           <Card className="p-3!">{filters}</Card>
-          <JobCalendar jobs={found} day={day || now} onDayChange={setDay} compare={sorts.find((s) => s.value === daySort)!.compare} onEdit={edit} />
+          <JobCalendar jobs={found} day={day || now} onDayChange={setDay} compare={sorts.find((s) => s.value === daySort)!.compare} actions={actions} />
         </>
       ) : (
         <DataList top={filters} rows={rows} rowKey={(j) => j.id} searchText={() => ""} pageSize={15}
@@ -151,9 +155,10 @@ export default function JobsPage() {
             { header: "ยอดเงิน", cell: (j) => (
               <div>{baht(j.totalAmount)}{deposit(j) > 0 && <p className="text-xs font-normal text-muted">คงเหลือ {baht(Math.max(0, j.totalAmount - deposit(j)))}</p>}</div>) },
           ]}
-          actions={(j) => jobActions(() => edit(j.id))} />
+          actions={(j) => actions(j.id)} />
       )}
 
+      {viewing && <ViewJobModal job={viewing} customer={customers.find((c) => c.id === viewing.customerId)} onClose={() => setViewing(null)} />}
       {(creating || editing) && <CreateJobModal job={editing ?? undefined} customers={customers} teams={teams}
         onClose={() => { setCreating(false); setEditing(null); }} onSaved={() => setVersion((v) => v + 1)} />}
     </div>

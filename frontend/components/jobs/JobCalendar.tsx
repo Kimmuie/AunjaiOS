@@ -4,8 +4,8 @@ import { ChevronDown, ChevronLeft, ChevronRight, MapPin, Phone } from "lucide-re
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { RowActions } from "@/components/ui/RowActions";
-import { baht, jobActions, states, stateOf, summary, thaiDate, today, type Job } from "./types";
+import { RowActions, type RowAction } from "@/components/ui/RowActions";
+import { baht, states, stateOf, summary, thaiDate, today, type Job } from "./types";
 
 const key = (d: Date) => d.toLocaleDateString("sv-SE"); // yyyy-mm-dd in local time
 const weekDays = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"];
@@ -16,10 +16,10 @@ type Props = {
   day: string; // the selected date, shared with the list view
   onDayChange: (day: string) => void;
   compare: (a: Job, b: Job) => number; // order of the day schedule
-  onEdit: (id: string) => void;
+  actions: (id: string) => RowAction[];
 };
 
-export function JobCalendar({ jobs, day, onDayChange, compare, onEdit }: Props) {
+export function JobCalendar({ jobs, day, onDayChange, compare, actions }: Props) {
   const [more, setMore] = useState({ day, count: step });
   const shown = more.day === day ? more.count : step; // another date starts from the top again
   const [month, setMonth] = useState(() => new Date(`${day.slice(0, 7)}-01T00:00`)); // opens on the selected month
@@ -68,14 +68,14 @@ export function JobCalendar({ jobs, day, onDayChange, compare, onEdit }: Props) 
       {/* On wide screens the panel is taken out of the flow, so the calendar alone sets the row height. */}
       <div className="relative">
         <Card className="flex max-h-[40rem] flex-col gap-3 xl:absolute xl:inset-0 xl:max-h-none">
-          <h3 className="flex justify-between gap-2 pb-3 font-bold">
+          <h3 className="flex justify-between gap-2 border-b border-line pb-3 font-bold">
             <span>ตารางงานวันที่เลือก: {thaiDate(day)}</span>
             {/* <span className="shrink-0 text-sm">{chosen.length} งาน</span> */}
           </h3>
           {/* key: a new date starts scrolled to the top */}
           <div key={day} className="min-h-0 flex-1 space-y-3 overflow-y-auto">
             {chosen.length === 0 && <p className="py-6 text-center text-sm text-muted">ไม่มีงานในวันนี้</p>}
-            {chosen.slice(0, shown).map((j) => <DayCard key={j.id} job={j} onEdit={() => onEdit(j.id)} />)}
+            {chosen.slice(0, shown).map((j) => <DayCard key={j.id} job={j} actions={actions(j.id)} />)}
           </div>
           {chosen.length > shown && (
             <Button variant="secondary" className="flex w-full shrink-0 items-center justify-center gap-2"
@@ -90,13 +90,13 @@ export function JobCalendar({ jobs, day, onDayChange, compare, onEdit }: Props) 
 }
 
 /** One job in the day schedule. The left edge shows the status. */
-function DayCard({ job: j, onEdit }: { job: Job; onEdit: () => void }) {
+function DayCard({ job: j, actions }: { job: Job; actions: RowAction[] }) {
   const state = states[stateOf(j)];
   return (
     <article title={state.label} className={`rounded-xl border border-l-4 border-line p-4 text-sm ${state.edge}`}>
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 rounded-md bg-line px-2 py-1 text-xs font-bold">{j.teamName ?? "-"}</span>
+          <span className="shrink-0 rounded-md bg-soft px-2 py-1 text-xs font-bold">{j.teamName ?? "-"}</span>
           <span className="truncate text-muted">{j.timeSlot ?? "-"}</span>
         </div>
         <b className="shrink-0 text-base">{baht(j.totalAmount)}</b>
@@ -112,7 +112,7 @@ function DayCard({ job: j, onEdit }: { job: Job; onEdit: () => void }) {
 
       <footer className="mt-4 flex items-center justify-between gap-2">
         <span className="text-muted">{j.jobNumber ? `#${j.jobNumber}` : "Draft"}</span>
-        <RowActions actions={jobActions(onEdit)} />
+        <RowActions actions={actions} />
       </footer>
     </article>
   );

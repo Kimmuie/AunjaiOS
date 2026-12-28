@@ -70,7 +70,7 @@ public class JobService : IJobService
             CanEditWork: canAct && (IsOffice || job.Status != JobStatus.Completed),
             job.Items.OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
                 .Select(i => new JobItemDto(i.Id, i.ItemType, i.AcType, i.Btu, i.Qty, i.Brand, i.Model,
-                                            i.Note, i.UnitPrice, i.LineTotal, i.UnitPrice == 0))
+                                            i.Note, i.UnitPrice, i.LineTotal, i.UnitPrice == 0, i.UpdatedAt != null))
                 .ToList(),
             job.CostAdjustments.OrderBy(a => a.CreatedAt).ThenBy(a => a.Id)
                 .Select(a => new JobAdjustmentDto(a.Id, a.AdjType, a.Description, a.UnitPrice, a.Qty,
