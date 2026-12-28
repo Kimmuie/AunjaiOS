@@ -45,7 +45,25 @@ public class JobService : IJobService
             .ToPagedAsync(q.Page, q.PageSize, ct);
 
         var changes = await ChangesAsync(page.Items.Select(j => j.Id).ToList(), ct);
-        return page with { Items = page.Items.Select(j => j with { Changes = changes[j.Id].ToList() }).ToList() };
+        var schedule = await ServiceSchedule.LoadAsync(_db, ct);
+
+        var pageIds = page.Items.Select(j => j.Id).ToList();
+        var customerIds = await _db.Jobs.AsNoTracking().Where(j => pageIds.Contains(j.Id))
+            .Select(j => j.CustomerId).Distinct().ToListAsync(ct);
+        var due = (await schedule.CurrentCyclesAsync(_db, customerIds, ct)).ToDictionary(c => c.JobId, c => c.Due);
+
+        return page with { Items = page.Items.Select(j => WithSchedule(j, schedule, due.GetValueOrDefault(j.Id)) with { Changes = changes[j.Id].ToList() }).ToList() };
+    }
+
+    private static JobListDto WithSchedule(JobListDto job, ServiceSchedule schedule, DateOnly? nextService)
+    {
+        DateOnly? completedOn = job.Status == JobStatus.Completed && job.DraftStatus == DraftStatus.Finalized
+            ? job.ScheduledDate : null;
+        return job with
+        {
+            Warranties = schedule.Warranties(job.Items.Select(i => i.ItemType), completedOn),
+            NextServiceDate = nextService
+        };
     }
 
     public async Task<JobDetailDto> GetAsync(Guid id, CancellationToken ct)

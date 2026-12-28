@@ -44,6 +44,9 @@ public record JobListDto(
     IReadOnlyList<JobSummaryItemDto> Items, string CustomerPhone, string? TeamName,
     IReadOnlyList<JobSummaryAdjustmentDto> Adjustments, string? LineId, string? Facebook)
 {
+    public IReadOnlyList<WarrantyDto> Warranties { get; init; } = [];
+    // public int? ScheduleMonths { get; init; }        // null = no repeat service
+    public DateOnly? NextServiceDate { get; init; }  // only once the job is completed
     public IReadOnlyList<JobChangeDto> Changes { get; init; } = [];   // edits by a team leader
 }
 

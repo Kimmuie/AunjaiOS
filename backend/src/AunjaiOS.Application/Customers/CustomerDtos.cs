@@ -10,7 +10,10 @@ public record PlaceDto(Guid Id, string PlaceName, string? GoogleMapsUrl, string?
 
 public record CustomerDto(Guid Id, string Code, string Name, CustomerType Type, string? TaxId,
                           string? CompanyAddress, string ContactPhone, string? LineId, string? Facebook,
-                          string? Notes, int ServiceCount, IReadOnlyList<PlaceDto> Places);
+                          string? Notes, int ServiceCount, IReadOnlyList<PlaceDto> Places)
+{
+    public DateOnly? NextServiceDate { get; init; }   // when this customer is next due
+}
 
 public record CustomerStatsDto(int TotalCustomers, int RepeatCustomers);
 

@@ -1,13 +1,14 @@
 "use client";
 
 import { CalendarDays, List, Plus, Search, X } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import type { Customer } from "@/components/customers/shared";
+import { Appointment } from "@/components/jobs/Appointment";
 import { CreateJobModal } from "@/components/jobs/CreateJobModal";
 import { JobCalendar } from "@/components/jobs/JobCalendar";
 import { ViewJobModal } from "@/components/jobs/ViewJobModal";
-import { baht, byAppointment, deposit, states, statuses, stateOf, jobActions, summary, thaiDate, today, type Job, type JobDetail } from "@/components/jobs/types";
+import { baht, byAppointment, byDate, deposit, states, statuses, stateOf, jobActions, summary, today, warrantyEnd, type Job, type JobDetail } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -36,7 +37,22 @@ const sorts: { value: string; label: string; compare: (a: Job, b: Job) => number
   { value: "amount-asc", label: "ยอดเงิน (น้อยไปมาก)", compare: (a, b) => a.totalAmount - b.totalAmount },
   { value: "time-asc", label: "เวลานัดหมาย (ก่อนไปหลัง)", compare: byAppointment(1) },
   { value: "time-desc", label: "เวลานัดหมาย (หลังไปก่อน)", compare: byAppointment(-1) },
+  { value: "warranty-asc", label: "ประกันหมด (ใกล้สุดก่อน)", compare: byDate(warrantyEnd, 1) },
+  { value: "warranty-desc", label: "ประกันหมด (ไกลสุดก่อน)", compare: byDate(warrantyEnd, -1) },
+  { value: "due-asc", label: "กำหนดการ (ใกล้สุดก่อน)", compare: byDate((j) => j.nextServiceDate, 1) },
+  { value: "due-desc", label: "กำหนดการ (ไกลสุดก่อน)", compare: byDate((j) => j.nextServiceDate, -1) },
 ];
+
+/** A link such as /jobs?search=name (from the customer page). useSearchParams needs its own Suspense. */
+function SearchFromLink({ onSearch }: { onSearch: (text: string) => void }) {
+  const text = useSearchParams().get("search");
+  useEffect(() => {
+    if (text === null) return;
+    onSearch(text);
+    window.history.replaceState(null, "", "/jobs"); // used once, so going back to this page keeps your own filters
+  }, [text, onSearch]);
+  return null;
+}
 
 export default function JobsPage() {
   const router = useRouter();
@@ -57,6 +73,15 @@ export default function JobsPage() {
   const [editing, setEditing] = useState<JobDetail | null>(null);
   const [viewing, setViewing] = useState<JobDetail | null>(null);
   const [version, setVersion] = useState(0); // bump to reload
+
+  // Shows every date of that customer, in the list view. useState keeps the function the same between renders.
+  const [showSearch] = useState(() => (text: string) => {
+    setView("list");
+    setSearch(text);
+    setDay("");
+    setTeam("");
+    setStatus("");
+  });
 
   useEffect(() => {
     const fail = (e: Error) => toast(e.message);
@@ -101,11 +126,12 @@ export default function JobsPage() {
       <Dropdown className="shrink-0" value={status} onChange={setStatus}
         title="สถานะ" options={[{ value: "", label: "ทั้งหมด" }, ...Object.entries(states).map(([value, s]) => ({ value, label: s.label }))]} />
       {view === "list" && (
-        <div className="flex h-10.5 shrink-0 items-center gap-1 rounded-lg border border-line bg-page px-3 text-sm">
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="วันที่นัดหมาย" className="bg-transparent outline-none" />
+        <div className="flex h-10.5 shrink-0 rounded-lg border border-line bg-page text-sm">
+          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} onClick={(e) => e.currentTarget.showPicker()}
+            aria-label="วันที่นัดหมาย" className="h-full cursor-pointer rounded-lg bg-transparent px-3 outline-none" />
         </div>
       )}
-      <div className="flex h-10.5 shrink-0 rounded-lg border border-line p-1">
+      <div className="flex h-10.5 shrink-0 rounded-lg bg-page border border-line p-1">
         {([["list", List, "มุมมองรายการ"], ["calendar", CalendarDays, "มุมมองปฏิทิน"]] as const).map(([v, Icon, label]) => (
           <button key={v} type="button" onClick={() => setView(v)} aria-label={label} aria-pressed={view === v}
             className={`flex cursor-pointer items-center rounded-md px-3 ${view === v ? "bg-navy text-white" : "hover:bg-soft"}`}>
@@ -119,6 +145,7 @@ export default function JobsPage() {
 
   return (
     <div className="space-y-4">
+      <Suspense><SearchFromLink onSearch={showSearch} /></Suspense>
       <div>
         <h1 className="text-2xl font-bold">รายการงานบริการ (Service Job Management)</h1>
         <p className="text-sm text-muted">ศูนย์ติดตามและจ่ายงานบริการช่างแอร์ ตรวจสอบสถานะงาน</p>
@@ -152,14 +179,13 @@ export default function JobsPage() {
                 {j.lineId && <p>LINE: {j.lineId}</p>}
                 {j.facebook && <p>FB: {j.facebook}</p>}
               </div>) },
-            { header: "ประเภทบริการ", cell: (j) => <ul className="min-w-48 whitespace-normal text-left font-normal">{summary(j).map((line, i) => <li key={i}>{line}</li>)}</ul> },
-            { header: "ทีมช่าง", cell: (j) => <span className="rounded bg-soft px-3 py-1 text-xs">{j.teamName ?? "-"}</span> },
-            { header: "นัดหมาย & สถานะ", cell: (j) => (
-              <div className="flex flex-col items-center gap-1 font-normal"><Pill {...states[stateOf(j)]} />{!day && <p>{thaiDate(j.scheduledDate)}</p>}<p>{j.timeSlot ?? "ไม่กำหนดเวลา"}</p></div>) },
+            { header: "ประเภทบริการ", cell: (j) => <ul className="min-w-48 list-disc whitespace-normal pl-4 text-left font-normal">{summary(j).map((line, i) => <li key={i}>{line}</li>)}</ul> },
+            { header: "นัดหมาย", cell: (j) => <Appointment job={j} showDate={!day} /> },
+            { header: "สถานะ", cell: (j) => <Pill {...states[stateOf(j)]} /> },
             { header: "ยอดเงิน", cell: (j) => (
               <div>{baht(j.totalAmount)}{deposit(j) > 0 && <p className="text-xs font-normal text-muted">คงเหลือ {baht(Math.max(0, j.totalAmount - deposit(j)))}</p>}</div>) },
           ]}
-          actions={(j) => actions(j.id)} />
+          actions={(j) => actions(j.id)} actionColumns={2} />
       )}
 
       {viewing && <ViewJobModal job={viewing} customer={customers.find((c) => c.id === viewing.customerId)} onClose={() => setViewing(null)} />}

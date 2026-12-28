@@ -24,9 +24,10 @@ type Props<T> = {
   actions?: (row: T) => RowAction[]; // more buttons under จัดการ, after the edit button
   pinned?: T[]; // always on top: ignores search, filter and pages
   pageSize?: number;
+  actionColumns?: 2;
 };
 
-export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar, top, add, onEdit, canEdit, actions, pinned = [], pageSize = 10 }: Props<T>) {
+export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar, top, add, onEdit, canEdit, actions, pinned = [], pageSize = 10, actionColumns }: Props<T>) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
   const [page, setPage] = useState(1);
@@ -75,7 +76,7 @@ export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar
             {visible.map((row) => (
               <tr key={rowKey(row)} className="border-t border-line font-semibold align-top">
                 {columns.map((c) => <td key={c.header} className="px-4 py-3 text-center first:text-left">{c.cell(row)}</td>)}
-                {manage && <td className="px-4 py-2"><RowActions actions={buttons(row)} /></td>}
+                {manage && <td className="px-4 py-2"><RowActions actions={buttons(row)} columns={actionColumns} /></td>}
               </tr>
             ))}
           </tbody>

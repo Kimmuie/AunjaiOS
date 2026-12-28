@@ -9,9 +9,9 @@ export type RowAction = {
 };
 
 /** The small square buttons under จัดการ, the same size everywhere. */
-export function RowActions({ actions }: { actions: RowAction[] }) {
+export function RowActions({ actions, columns }: { actions: RowAction[]; columns?: 2 }) {
   return (
-    <div className="flex justify-center gap-2">
+    <div className={columns === 2 ? "mx-auto grid w-fit grid-cols-2 gap-2" : "flex justify-center gap-2"}>
       {actions.map(({ label, icon: Icon, onClick, disabled }) => (
         <Button key={label} variant="secondary" className="flex size-8 shrink-0 items-center justify-center p-0!"
           aria-label={label} title={label} onClick={onClick} disabled={disabled}>

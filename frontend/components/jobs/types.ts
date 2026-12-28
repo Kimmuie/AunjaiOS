@@ -9,6 +9,8 @@ export type Job = {
   items: { itemType: string; acType: string | null; btu: number | null; qty: number }[];
   adjustments: { adjType: "ExtraCharge" | "Discount" | "Deposit"; description: string; qty: number; amount: number }[];
   changes: JobChange[];
+  warranties: { itemType: string; months: number; until: string | null }[]; // until = null while not completed
+  nextServiceDate: string | null;
 };
 
 /** What a team leader changed on one row. "before" is what the office had. */
@@ -49,7 +51,7 @@ export const summary = (j: Job) => [
 ];
 export const deposit = (j: Job) => j.adjustments.filter((a) => a.adjType === "Deposit").reduce((sum, a) => sum + a.amount, 0);
 export const today = () => new Date().toLocaleDateString("sv-SE"); // yyyy-mm-dd in local time
-export const thaiDate = (date: string) => new Date(`${date}T00:00`).toLocaleDateString("th-TH", { dateStyle: "medium" });
+export const thaiDate = (date: string) => new Date(`${date}T00:00`).toLocaleDateString("th-TH-u-ca-gregory", { dateStyle: "medium" });
 // Satang are shown only when there are some: ฿1,200 but ฿7,837.50
 export const baht = (n: number) => {
   const value = Math.round(n * 100) / 100;
@@ -68,6 +70,21 @@ export const byAppointment = (direction: 1 | -1) => (a: Job, b: Job) => {
   return direction * a.scheduledDate.localeCompare(b.scheduledDate)
     || (x === null || y === null ? Number(x === null) - Number(y === null) : direction * (x - y));
 };
+
+/** Whole days from today to a date. Negative = the date has passed. */
+export const daysUntil = (date: string) => Math.round((Date.parse(date) - Date.parse(today())) / 86_400_000);
+export const countdown = (date: string) => {
+  const days = daysUntil(date);
+  return days > 0 ? `อีก ${days} วัน` : days === 0 ? "ครบกำหนดวันนี้" : `เลยกำหนด ${-days} วัน`;
+};
+
+/** Orders by an optional date. Jobs without one stay last in both directions. */
+export const byDate = (pick: (j: Job) => string | null | undefined, direction: 1 | -1) => (a: Job, b: Job) => {
+  const [x, y] = [pick(a), pick(b)];
+  return x && y ? direction * x.localeCompare(y) : Number(!x) - Number(!y);
+};
+/** The warranty that ends first. */
+export const warrantyEnd = (j: Job) => j.warranties?.map((w) => w.until).filter(Boolean).sort()[0];
 
 /** One job with everything the view and edit popups need (GET /jobs/{id}). */
 export type JobDetail = {

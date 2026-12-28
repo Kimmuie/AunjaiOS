@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CustomerModal } from "@/components/customers/CustomerModal";
 import { CustomerView } from "@/components/customers/CustomerView";
-import { typeLabel, type Customer } from "@/components/customers/shared";
+import { typeLabel, type Customer as BaseCustomer } from "@/components/customers/shared";
+import { countdown, daysUntil, thaiDate } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -13,6 +14,7 @@ import { DataList } from "@/components/ui/DataList";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { authed } from "@/lib/session";
 
+type Customer = BaseCustomer & { nextServiceDate: string | null };
 type Page = { items: Customer[]; totalCount: number };
 
 const sorts = [
@@ -20,6 +22,8 @@ const sorts = [
   { value: "CodeAsc", label: "รหัสลูกค้า (น้อยไปมาก)" },
   { value: "CountDesc", label: "จำนวนครั้ง (มากไปน้อย)" },
   { value: "CountAsc", label: "จำนวนครั้ง (น้อยไปมาก)" },
+  { value: "DueDesc", label: "กำหนดการ (มากไปน้อย)" },
+  { value: "DueAsc", label: "กำหนดการ (น้อยไปมาก)" },
   { value: "NameAsc", label: "ชื่อ (ก-ฮ)" },
 ];
 const linkPill = "inline-flex items-center gap-2 rounded-full border border-line bg-soft px-4 py-1";
@@ -45,7 +49,7 @@ export default function CustomersPage() {
     const fail = (e: Error) => toast(e.message);
     const direction = sort === "CountAsc" ? 1 : sort === "CountDesc" ? -1 : 0;
     // The API cannot sort by visit count, so those two are sorted here.
-    fetchAll(direction ? "CodeAsc" : sort).then(
+    fetchAll(direction || sort.startsWith("Due") ? "CodeAsc" : sort).then(
       (list) => setRows(direction ? list.sort((a, b) => direction * (a.serviceCount - b.serviceCount)) : list), fail);
     authed<NonNullable<typeof stats>>("/customers/stats").then(setStats, fail);
   }, [sort, version]);
@@ -53,9 +57,13 @@ export default function CustomersPage() {
   const cards = [
     { label: "ลูกค้าทั้งหมดในระบบ", value: stats?.totalCustomers, color: "text-green" },
     { label: "ใช้บริการซ้ำ", value: stats?.repeatCustomers, color: "text-green" },
-    { label: "ครบกำหนดล้างแอร์", value: undefined, color: "text-red" }, // TODO: needs service schedules
+    { label: "ครบกำหนดล้างแอร์", value: rows.filter((c) => c.nextServiceDate && daysUntil(c.nextServiceDate) <= 0).length, color: "text-red" },
   ];
 
+  const byDue = sort === "DueAsc" ? 1 : sort === "DueDesc" ? -1 : 0;
+  const shown = byDue
+    ? rows.filter((c) => c.nextServiceDate).sort((a, b) => byDue * a.nextServiceDate!.localeCompare(b.nextServiceDate!))
+    : rows;
   // A preview only: the server assigns the real number when saving.
   const nextCode = `CUS-${String(Math.max(0, ...rows.map((c) => Number(c.code.split("-")[1]) || 0)) + 1).padStart(6, "0")}`;
 
@@ -73,7 +81,7 @@ export default function CustomersPage() {
           </Card>
         ))}
       </div>
-      <DataList rows={rows} rowKey={(c) => c.id} pageSize={6}
+      <DataList rows={shown} rowKey={(c) => c.id} pageSize={6}
         searchText={(c) => `${c.code} ${c.name} ${c.contactPhone} ${c.lineId ?? ""} ${c.facebook ?? ""} ${c.places.map((p) => p.placeName).join(" ")}`}
         toolbar={<Dropdown title="เรียงตาม" options={sorts} value={sort} onChange={setSort} className="min-w-64" />}
         filter={{ label: "ประเภทลูกค้า", match: (c, v) => c.type === v,
@@ -92,9 +100,16 @@ export default function CustomersPage() {
             <ul className="min-w-64 list-inside list-disc whitespace-normal text-left font-normal">
               {c.places.map((p) => <li key={p.id}>{p.placeName}</li>)}
             </ul>) },
-          // TODO: the jobs and promotions pages should read ?search= and filter by it.
+          // TODO: the promotions page should read ?search= and filter by it.
           { header: "ประวัติบริการ", cell: (c) => (
-            <Link className={linkPill} href={`/jobs?search=${encodeURIComponent(c.name)}`}>{c.serviceCount} ครั้ง<ExternalLink size={14} /></Link>) },
+            <div className="flex flex-col items-center gap-1">
+              <Link className={linkPill} href={`/jobs?search=${encodeURIComponent(c.name)}`}>{c.serviceCount} ครั้ง<ExternalLink size={14} /></Link>
+              {c.nextServiceDate && (
+                <p className={`text-xs font-normal ${daysUntil(c.nextServiceDate) <= 0 ? "font-semibold text-red-text" : "text-muted"}`}>
+                  {thaiDate(c.nextServiceDate)}<br />{countdown(c.nextServiceDate)}
+                </p>
+              )}
+            </div>) },
           { header: "โปรโมชั่น", cell: (c) => (
             <Link className={linkPill} href={`/promotions?search=${encodeURIComponent(c.name)}`}>ดูโปรโมชั่น<ExternalLink size={14} /></Link>) },
           { header: "จัดการ", cell: (c) => (

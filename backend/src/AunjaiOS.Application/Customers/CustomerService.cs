@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using AunjaiOS.Application.Jobs;
 
 namespace AunjaiOS.Application.Customers;
 
@@ -49,7 +50,8 @@ public class CustomerService : ICustomerService
             _                     => query.OrderBy(c => c.Code).ThenBy(c => c.Id)
         };
 
-        return await Project(query).ToPagedAsync(q.Page, q.PageSize, ct);
+        var page = await Project(query).ToPagedAsync(q.Page, q.PageSize, ct);
+        return page with { Items = await WithNextServiceAsync(page.Items, ct) };
     }
 
     public async Task<CustomerStatsDto> StatsAsync(CancellationToken ct)
@@ -63,9 +65,27 @@ public class CustomerService : ICustomerService
         return new CustomerStatsDto(total, repeat);
     }
 
-    public async Task<CustomerDto> GetAsync(Guid id, CancellationToken ct) =>
-        await Project(_db.Customers.AsNoTracking().Where(c => c.Id == id)).FirstOrDefaultAsync(ct)
-        ?? throw new NotFoundException("Customer not found.");
+    public async Task<CustomerDto> GetAsync(Guid id, CancellationToken ct)
+    {
+        var customer = await Project(_db.Customers.AsNoTracking().Where(c => c.Id == id)).FirstOrDefaultAsync(ct)
+                       ?? throw new NotFoundException("Customer not found.");
+        return (await WithNextServiceAsync([customer], ct))[0];
+    }
+
+    /// The customer shows the earliest date that is still open (see ServiceSchedule.CurrentCyclesAsync).
+    private async Task<IReadOnlyList<CustomerDto>> WithNextServiceAsync(
+        IReadOnlyList<CustomerDto> customers, CancellationToken ct)
+    {
+        var schedule = await ServiceSchedule.LoadAsync(_db, ct);
+        var cycles = await schedule.CurrentCyclesAsync(_db, customers.Select(c => c.Id).ToList(), ct);
+        var due = cycles.Where(c => c.Due is not null)
+            .GroupBy(c => c.CustomerId)
+            .ToDictionary(g => g.Key, g => g.Min(c => c.Due!.Value));
+
+        return customers
+            .Select(c => due.TryGetValue(c.Id, out var date) ? c with { NextServiceDate = date } : c)
+            .ToList();
+    }
 
     // One shape for list and detail. EF turns this into a single SQL query.
     private IQueryable<CustomerDto> Project(IQueryable<Customer> query) =>
