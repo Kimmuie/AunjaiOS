@@ -24,6 +24,87 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence("customer_code_seq");
 
+            modelBuilder.Entity("AunjaiOS.Domain.Entities.BusinessProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccountName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("account_name");
+
+                    b.Property<string>("AccountNumber")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("account_number");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("BankCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("bank_code");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CustomerType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("customer_type");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("LineId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("line_id");
+
+                    b.Property<string>("LogoUrl")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("logo_url");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("TaxId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("tax_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_business_profiles");
+
+                    b.HasIndex("CustomerType")
+                        .IsUnique()
+                        .HasDatabaseName("ix_business_profiles_customer_type")
+                        .HasFilter("is_deleted = false");
+
+                    b.ToTable("business_profiles", (string)null);
+                });
+
             modelBuilder.Entity("AunjaiOS.Domain.Entities.CommissionLine", b =>
                 {
                     b.Property<Guid>("Id")
@@ -595,6 +676,59 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                     b.ToTable("job_items", (string)null);
                 });
 
+            modelBuilder.Entity("AunjaiOS.Domain.Entities.JobNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("color");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_job_notes");
+
+                    b.HasIndex("JobId", "Kind")
+                        .HasDatabaseName("ix_job_notes_job_id_kind");
+
+                    b.ToTable("job_notes", (string)null);
+                });
+
             modelBuilder.Entity("AunjaiOS.Domain.Entities.LedgerCategory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -804,6 +938,42 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                         .HasName("pk_monthly_expenses");
 
                     b.ToTable("monthly_expenses", (string)null);
+                });
+
+            modelBuilder.Entity("AunjaiOS.Domain.Entities.NotePreset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("color");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_note_presets");
+
+                    b.ToTable("note_presets", (string)null);
                 });
 
             modelBuilder.Entity("AunjaiOS.Domain.Entities.Promotion", b =>
@@ -1541,6 +1711,18 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                     b.Navigation("Service");
 
                     b.Navigation("ServiceTier");
+                });
+
+            modelBuilder.Entity("AunjaiOS.Domain.Entities.JobNote", b =>
+                {
+                    b.HasOne("AunjaiOS.Domain.Entities.Job", "Job")
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_notes_jobs_job_id");
+
+                    b.Navigation("Job");
                 });
 
             modelBuilder.Entity("AunjaiOS.Domain.Entities.LedgerCategory", b =>

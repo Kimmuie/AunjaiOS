@@ -28,7 +28,9 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<Job> Jobs => Set<Job>();
     public DbSet<JobItem> JobItems => Set<JobItem>();
     public DbSet<JobCostAdjustment> JobCostAdjustments => Set<JobCostAdjustment>();
-
+    public DbSet<BusinessProfile> BusinessProfiles => Set<BusinessProfile>();
+    public DbSet<NotePreset> NotePresets => Set<NotePreset>();
+    public DbSet<JobNote> JobNotes => Set<JobNote>();
     public DbSet<CommissionRun> CommissionRuns => Set<CommissionRun>();
     public DbSet<CommissionLine> CommissionLines => Set<CommissionLine>();
     public DbSet<LedgerCategory> LedgerCategories => Set<LedgerCategory>();

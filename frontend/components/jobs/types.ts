@@ -69,10 +69,9 @@ export type JobDetail = {
   adjustments: { id: string; adjType: Job["adjustments"][number]["adjType"]; description: string; unitPrice: number; qty: number; note: string | null }[];
 };
 
-// TODO: quotation and receipt. Disabled until they are built.
-export const jobActions = (onView: () => void, onEdit: () => void): RowAction[] => [
+export const jobActions = (onView: () => void, onEdit: () => void, onDocument: (kind: "quotation" | "receipt") => void): RowAction[] => [
   { label: "ดูรายละเอียด", icon: Eye, onClick: onView },
   { label: "แก้ไข", icon: Pencil, onClick: onEdit },
-  { label: "ใบเสนอราคา", icon: FileText, disabled: true },
-  { label: "ใบเสร็จ", icon: Receipt, disabled: true },
+  { label: "ใบเสนอราคา", icon: FileText, onClick: () => onDocument("quotation") },
+  { label: "ใบเสร็จ", icon: Receipt, onClick: () => onDocument("receipt") },
 ];

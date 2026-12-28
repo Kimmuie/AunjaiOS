@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { ServicePricing } from "@/components/settings/ServicePricing";
 import { NameList } from "@/components/settings/NameList";
+import { DocumentSettings } from "@/components/settings/DocumentSettings";
 
 const tabs = [
-  { key: "services", label: "รายการบริการ" },
+  { key: "services", label: "บริการ" },
   { key: "categories", label: "หมวดหมู่การเงิน" },
   { key: "items", label: "รายการการเงิน" },
-  { key: "equipment", label: "รายการอุปกรณ์" },
+  { key: "equipment", label: "อุปกรณ์" },
+  { key: "documents", label: "เอกสาร" },
 ] as const;
 
 export default function SettingsPage() {
@@ -30,7 +32,7 @@ export default function SettingsPage() {
           ))}
         </div>
       </div>
-      {tab === "services" ? <ServicePricing /> : <NameList key={tab} kind={tab} />}
+      {tab === "services" ? <ServicePricing /> : tab === "documents" ? <DocumentSettings /> : <NameList key={tab} kind={tab} />}
     </div>
   );
 }

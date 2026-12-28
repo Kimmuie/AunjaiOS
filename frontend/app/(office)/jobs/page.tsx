@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarDays, List, Plus, Search, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Customer } from "@/components/customers/shared";
 import { CreateJobModal } from "@/components/jobs/CreateJobModal";
@@ -37,6 +38,7 @@ const sorts: { value: string; label: string; compare: (a: Job, b: Job) => number
 ];
 
 export default function JobsPage() {
+  const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [teams, setTeams] = useState<{ id: string; teamName: string }[]>([]);
@@ -67,7 +69,8 @@ export default function JobsPage() {
     if (customers.some((c) => c.id === job.customerId)) setEditing(job);
     else toast("กำลังโหลดข้อมูลลูกค้า กรุณาลองอีกครั้ง");
   };
-  const actions = (id: string) => jobActions(() => load(id, setViewing), () => load(id, edit));
+  const actions = (id: string) => jobActions(() => load(id, setViewing), () => load(id, edit),
+    (kind) => router.push(`/jobs/document?job=${id}&kind=${kind}`));
 
   const found = jobs
     .filter((j) => `${j.jobNumber ?? ""} ${j.customerName} ${j.customerPhone} ${j.placeName ?? ""} ${j.lineId ?? ""} ${j.facebook ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()))

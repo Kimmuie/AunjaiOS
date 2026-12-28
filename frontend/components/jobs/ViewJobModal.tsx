@@ -113,7 +113,7 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
   return (
     <div className="text-sm">
       <p className="text-xs text-muted">{label}</p>
-      <div className="wrap-break-word font-bold truncate">{children}</div>
+      <div className="wrap-break-word font-bold truncate whitespace-normal">{children}</div>
     </div>
   );
 }

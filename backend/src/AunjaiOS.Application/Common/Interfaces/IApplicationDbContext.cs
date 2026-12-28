@@ -25,7 +25,9 @@ public interface IApplicationDbContext
     DbSet<Job> Jobs { get; }
     DbSet<JobItem> JobItems { get; }
     DbSet<JobCostAdjustment> JobCostAdjustments { get; }
-
+    DbSet<BusinessProfile> BusinessProfiles { get; }
+    DbSet<NotePreset> NotePresets { get; }
+    DbSet<JobNote> JobNotes { get; }
     // Commissions & ledger
     DbSet<CommissionRun> CommissionRuns { get; }
     DbSet<CommissionLine> CommissionLines { get; }

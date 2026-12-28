@@ -68,7 +68,7 @@ export function JobCalendar({ jobs, day, onDayChange, compare, actions }: Props)
       {/* On wide screens the panel is taken out of the flow, so the calendar alone sets the row height. */}
       <div className="relative">
         <Card className="flex max-h-[40rem] flex-col gap-3 xl:absolute xl:inset-0 xl:max-h-none">
-          <h3 className="flex justify-between gap-2 border-b border-line pb-3 font-bold">
+          <h3 className="flex justify-between gap-2 pb-3 font-bold">
             <span>ตารางงานวันที่เลือก: {thaiDate(day)}</span>
             {/* <span className="shrink-0 text-sm">{chosen.length} งาน</span> */}
           </h3>
