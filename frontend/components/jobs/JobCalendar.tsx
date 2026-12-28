@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { RowActions, type RowAction } from "@/components/ui/RowActions";
 import { baht, states, stateOf, summary, thaiDate, today, type Job } from "./types";
+import { EditedBadge } from "./EditedBadge";
 
 const key = (d: Date) => d.toLocaleDateString("sv-SE"); // yyyy-mm-dd in local time
 const weekDays = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"];
@@ -67,21 +68,23 @@ export function JobCalendar({ jobs, day, onDayChange, compare, actions }: Props)
 
       {/* On wide screens the panel is taken out of the flow, so the calendar alone sets the row height. */}
       <div className="relative">
-        <Card className="flex max-h-[40rem] flex-col gap-3 xl:absolute xl:inset-0 xl:max-h-none">
-          <h3 className="flex justify-between gap-2 pb-3 font-bold">
+        <Card className="px-0 flex max-h-[40rem] flex-col gap-3 xl:absolute xl:inset-0 xl:max-h-none">
+          <h3 className="flex justify-between gap-2 pb-3 font-bold px-3">
             <span>ตารางงานวันที่เลือก: {thaiDate(day)}</span>
             {/* <span className="shrink-0 text-sm">{chosen.length} งาน</span> */}
           </h3>
           {/* key: a new date starts scrolled to the top */}
-          <div key={day} className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+          <div key={day} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3">
             {chosen.length === 0 && <p className="py-6 text-center text-sm text-muted">ไม่มีงานในวันนี้</p>}
             {chosen.slice(0, shown).map((j) => <DayCard key={j.id} job={j} actions={actions(j.id)} />)}
           </div>
           {chosen.length > shown && (
-            <Button variant="secondary" className="flex w-full shrink-0 items-center justify-center gap-2"
-              onClick={() => setMore({ day, count: shown + step })}>
-              แสดงเพิ่มอีก {Math.min(step, chosen.length - shown)} งาน<ChevronDown size={16} />
-            </Button>
+            <div className="flex shrink-0 items-center justify-center px-3">
+              <Button variant="secondary" className="flex items-center gap-2 w-full justify-center"
+                onClick={() => setMore({ day, count: shown + step })}>
+                แสดงเพิ่มอีก {Math.min(step, chosen.length - shown)} งาน
+              </Button>
+            </div>
           )}
         </Card>
       </div>
@@ -111,7 +114,10 @@ function DayCard({ job: j, actions }: { job: Job; actions: RowAction[] }) {
       </ul>
 
       <footer className="mt-4 flex items-center justify-between gap-2">
-        <span className="text-muted">{j.jobNumber ? `#${j.jobNumber}` : "Draft"}</span>
+        <div className="flex flex-col items-start gap-1">
+          <span className="text-muted">{j.jobNumber ? `#${j.jobNumber}` : "Draft"}</span>
+          <EditedBadge changes={j.changes} />
+        </div>
         <RowActions actions={actions} />
       </footer>
     </article>

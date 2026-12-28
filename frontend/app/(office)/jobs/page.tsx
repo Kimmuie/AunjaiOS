@@ -15,6 +15,7 @@ import { DataList } from "@/components/ui/DataList";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Pill } from "@/components/ui/Pill";
 import { authed } from "@/lib/session";
+import { EditedBadge } from "@/components/jobs/EditedBadge";
 
 /** The API sends at most 100 rows per page, so keep asking until we have them all. */
 async function fetchAll<T>(path: string) {
@@ -142,7 +143,7 @@ export default function JobsPage() {
       ) : (
         <DataList top={filters} rows={rows} rowKey={(j) => j.id} searchText={() => ""} pageSize={15}
           columns={[
-            { header: "รหัสงาน", cell: (j) => `#${j.jobNumber ?? "Draft"}` },
+            { header: "รหัสงาน", cell: (j) => ( <div className="flex flex-col items-start gap-1">{j.jobNumber ? `#${j.jobNumber}` : "Draft"} <EditedBadge changes={j.changes} /></div>) },
             { header: "ข้อมูลลูกค้า", cell: (j) => (
               <div className="w-40 whitespace-normal text-left font-normal">
                 <b>{j.customerName}</b>

@@ -13,4 +13,5 @@ public class JobCostAdjustment : BaseEntity
     public decimal Amount { get; set; }
     public string? Note { get; set; }
     public string? ExtraFields { get; set; }              // jsonb
+    public string? LeadChange { get; set; }   // jsonb: set when a team leader edits the row
 }

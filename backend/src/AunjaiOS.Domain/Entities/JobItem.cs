@@ -23,4 +23,5 @@ public class JobItem : BaseEntity
     public string? Note { get; set; }
 
     public string? ExtraFields { get; set; }              // jsonb: fields specific to one item type
+    public string? LeadChange { get; set; }   // jsonb: set when a team leader edits the row
 }

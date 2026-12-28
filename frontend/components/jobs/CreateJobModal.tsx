@@ -258,7 +258,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
             </div>
           </div>
 
-          <RowList title="รายละเอียดงานบริการและเครื่องปรับอากาศ" rows={items} onChange={setItems}
+          <RowList title="รายละเอียดงานบริการ" rows={items} onChange={setItems}
             header={<Choices options={toOptions(itemTypes)} value={itemKind} onChange={setItemKind} />}
             rowTitle={(row) => itemTypes[row.kind]}
             create={(): Item => ({ key: newKey(), kind: itemKind, acType: "Wall", btu: "", qty: "1", brand: "", model: "", price: "", note: "" })}>
@@ -327,7 +327,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
           </div>
 
           <section className="space-y-2 rounded-xl border border-line p-4 text-sm">
-            <h3 className="border-b border-line pb-2 font-bold">สรุปประมาณการค่าบริการและการชำระเงิน</h3>
+            <h3 className="border-b border-line pb-2 font-bold">สรุปประมาณการค่าบริการ</h3>
             {shownLines.length === 0 && <p className="py-4 text-center text-muted">ยังไม่มีรายการค่าบริการ</p>}
             {shownLines.map((l) => (
               <p key={l.key} className="flex justify-between gap-3"><span className="truncate">{l.label}</span>

@@ -10,5 +10,6 @@ public class JobCostAdjustmentConfiguration : IEntityTypeConfiguration<JobCostAd
     {
         b.Property(x => x.Note).HasMaxLength(500);
         b.Property(x => x.ExtraFields).HasColumnType("jsonb");
+        b.Property(x => x.LeadChange).HasColumnType("jsonb");   
     }
 }

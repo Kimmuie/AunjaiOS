@@ -42,13 +42,16 @@ public record JobListDto(
     DateOnly ScheduledDate, string? TimeSlot,
     JobStatus Status, DraftStatus DraftStatus, decimal TotalAmount,
     IReadOnlyList<JobSummaryItemDto> Items, string CustomerPhone, string? TeamName,
-    IReadOnlyList<JobSummaryAdjustmentDto> Adjustments, string? LineId, string? Facebook);
+    IReadOnlyList<JobSummaryAdjustmentDto> Adjustments, string? LineId, string? Facebook)
+{
+    public IReadOnlyList<JobChangeDto> Changes { get; init; } = [];   // edits by a team leader
+}
 
 public record JobSummaryAdjustmentDto(AdjustmentType AdjType, string Description, int Qty, decimal Amount);
 
 public record JobItemDto(
     Guid Id, ServiceTierType ItemType, AcType? AcType, int? Btu, int Qty, string? Brand, string? Model,
-    string? Note, decimal UnitPrice, decimal LineTotal, bool NeedsPrice, bool Edited);
+    string? Note, decimal UnitPrice, decimal LineTotal, bool NeedsPrice);
 
 public record JobAdjustmentDto(
     Guid Id, AdjustmentType AdjType, string Description, decimal UnitPrice, int Qty, decimal Amount, string? Note);
@@ -61,4 +64,7 @@ public record JobDetailDto(
     JobStatus Status, DraftStatus DraftStatus,
     decimal TotalAmount, decimal DepositAmount, decimal BalanceDue,
     bool CanChangeStatus, bool CanEditWork,       // so the UI knows which buttons to show
-    IReadOnlyList<JobItemDto> Items, IReadOnlyList<JobAdjustmentDto> Adjustments);
+    IReadOnlyList<JobItemDto> Items, IReadOnlyList<JobAdjustmentDto> Adjustments)
+{
+    public IReadOnlyList<JobChangeDto> Changes { get; init; } = [];   // edits by a team leader
+}

@@ -10,5 +10,6 @@ public class JobItemConfiguration : IEntityTypeConfiguration<JobItem>
     {
         b.Property(x => x.Note).HasMaxLength(500);
         b.Property(x => x.ExtraFields).HasColumnType("jsonb");   // flexible JSON per item type
+        b.Property(x => x.LeadChange).HasColumnType("jsonb");
     }
 }

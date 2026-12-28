@@ -8,6 +8,16 @@ export type Job = {
   totalAmount: number; teamName: string | null;
   items: { itemType: string; acType: string | null; btu: number | null; qty: number }[];
   adjustments: { adjType: "ExtraCharge" | "Discount" | "Deposit"; description: string; qty: number; amount: number }[];
+  changes: JobChange[];
+};
+
+/** What a team leader changed on one row. "before" is what the office had. */
+export type ItemSnapshot = { itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null };
+export type CostSnapshot = { description: string; unitPrice: number; qty: number; note: string | null };
+export type JobChange = {
+  id: string; kind: "Changed" | "Added" | "Removed";
+  item: ItemSnapshot | null; itemBefore: ItemSnapshot | null;
+  cost: CostSnapshot | null; costBefore: CostSnapshot | null;
 };
 
 export const itemTypes: Record<string, string> = {
@@ -65,8 +75,9 @@ export type JobDetail = {
   placeId: string | null; placeName: string | null; googleMapsUrl: string | null; lat: number | null; lng: number | null;
   teamId: string | null; teamName: string | null; scheduledDate: string; timeSlot: string | null;
   status: JobStatus; draftStatus: Job["draftStatus"]; totalAmount: number; balanceDue: number;
-  items: { id: string; itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null; unitPrice: number; lineTotal: number; edited: boolean }[];
+  items: { id: string; itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null; unitPrice: number; lineTotal: number }[];
   adjustments: { id: string; adjType: Job["adjustments"][number]["adjType"]; description: string; unitPrice: number; qty: number; note: string | null }[];
+  changes: JobChange[];
 };
 
 export const jobActions = (onView: () => void, onEdit: () => void, onDocument: (kind: "quotation" | "receipt") => void): RowAction[] => [

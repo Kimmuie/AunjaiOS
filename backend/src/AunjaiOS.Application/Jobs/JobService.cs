@@ -25,7 +25,7 @@ public class JobService : IJobService
         if (q.Date is { } date) query = query.Where(j => j.ScheduledDate == date);
         if (q.Status is { } status) query = query.Where(j => j.Status == status);
 
-        return await query
+        var page = await query
             .OrderBy(j => j.ScheduledDate).ThenBy(j => j.TimeSlot).ThenBy(j => j.Id)
             .Select(j => new JobListDto(
                 j.Id, j.JobNumber, j.Customer.Name,
@@ -43,6 +43,9 @@ public class JobService : IJobService
                 j.Customer.LineId,
                 j.Customer.Facebook))
             .ToPagedAsync(q.Page, q.PageSize, ct);
+
+        var changes = await ChangesAsync(page.Items.Select(j => j.Id).ToList(), ct);
+        return page with { Items = page.Items.Select(j => j with { Changes = changes[j.Id].ToList() }).ToList() };
     }
 
     public async Task<JobDetailDto> GetAsync(Guid id, CancellationToken ct)
@@ -60,6 +63,8 @@ public class JobService : IJobService
 
         var deposit = job.CostAdjustments.Where(a => a.AdjType == AdjustmentType.Deposit).Sum(a => a.Amount);
 
+        var changes = await ChangesAsync([job.Id], ct);
+
         return new JobDetailDto(
             job.Id, job.JobNumber, job.CustomerId, job.Customer.Name, job.Customer.ContactPhone,
             job.PlaceId, job.Place?.PlaceName, job.Place?.GoogleMapsUrl, job.Place?.Lat, job.Place?.Lng,
@@ -70,12 +75,15 @@ public class JobService : IJobService
             CanEditWork: canAct && (IsOffice || job.Status != JobStatus.Completed),
             job.Items.OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
                 .Select(i => new JobItemDto(i.Id, i.ItemType, i.AcType, i.Btu, i.Qty, i.Brand, i.Model,
-                                            i.Note, i.UnitPrice, i.LineTotal, i.UnitPrice == 0, i.UpdatedAt != null))
+                                            i.Note, i.UnitPrice, i.LineTotal, i.UnitPrice == 0))
                 .ToList(),
             job.CostAdjustments.OrderBy(a => a.CreatedAt).ThenBy(a => a.Id)
                 .Select(a => new JobAdjustmentDto(a.Id, a.AdjType, a.Description, a.UnitPrice, a.Qty,
                                                   a.Amount, a.Note))
-                .ToList());
+                .ToList())
+        {
+            Changes = changes[job.Id].ToList()
+        };
     }
 
     public async Task<NextJobNumberDto> PreviewNumberAsync(DateOnly date, CancellationToken ct)
@@ -141,6 +149,9 @@ public class JobService : IJobService
         var extras = r.ExtraCharges ?? throw new BadRequestException("ExtraCharges is required (send [] for none).");
         if (items.Count > MaxRows || extras.Count > MaxRows)
             throw new BadRequestException($"At most {MaxRows} rows per list.");
+
+        // The office saving the job means it has been checked, so old marks are cleared.
+        if (IsOffice) await ClearLeadChangesAsync(job.Id, ct);
 
         var keptItems = await ApplyItemsAsync(job, items, ct);
         var keptCosts = ApplyExtraCharges(job, extras);
@@ -216,6 +227,34 @@ public class JobService : IJobService
         if (!IsOffice) throw new ForbiddenException("Only an admin or owner can do this.");
     }
 
+    // ------------------------------------------------------------ leader changes
+
+    /// Removed rows are soft-deleted, so the filter is ignored to find them too.
+    private async Task<ILookup<Guid, JobChangeDto>> ChangesAsync(List<Guid> jobIds, CancellationToken ct)
+    {
+        var items = await _db.JobItems.IgnoreQueryFilters().AsNoTracking()
+            .Where(i => jobIds.Contains(i.JobId) && i.LeadChange != null)
+            .ToListAsync(ct);
+        var costs = await _db.JobCostAdjustments.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => jobIds.Contains(a.JobId) && a.LeadChange != null)
+            .ToListAsync(ct);
+
+        return items.OrderBy(i => i.CreatedAt).Select(i => (i.JobId, Change: LeadChanges.ToDto(i)))
+            .Concat(costs.OrderBy(a => a.CreatedAt).Select(a => (a.JobId, Change: LeadChanges.ToDto(a))))
+            .ToLookup(x => x.JobId, x => x.Change);
+    }
+
+    private async Task ClearLeadChangesAsync(Guid jobId, CancellationToken ct)
+    {
+        var items = await _db.JobItems.IgnoreQueryFilters()
+            .Where(i => i.JobId == jobId && i.LeadChange != null).ToListAsync(ct);
+        foreach (var item in items) item.LeadChange = null;
+
+        var costs = await _db.JobCostAdjustments.IgnoreQueryFilters()
+            .Where(a => a.JobId == jobId && a.LeadChange != null).ToListAsync(ct);
+        foreach (var cost in costs) cost.LeadChange = null;
+    }
+
     // ------------------------------------------------------------ work helpers
 
     private async Task<List<JobItem>> ApplyItemsAsync(Job job, List<JobItemInput> inputs, CancellationToken ct)
@@ -243,6 +282,7 @@ public class JobService : IJobService
 
             var isNew = input.Id is null;
             var item = isNew ? new JobItem { JobId = job.Id } : existing[input.Id!.Value];
+            var before = isNew ? null : ItemSnapshot.Of(item);
 
             // Re-price only when something that decides the price changed.
             // Otherwise keep the old snapshot, even if the catalog price has changed since.
@@ -270,12 +310,16 @@ public class JobService : IJobService
             item.Model = Check.Optional(input.Model, 100, "Model");
             item.Note = Check.Optional(input.Note, 500, "Note");
             item.LineTotal = item.UnitPrice * item.Qty;
+            if (!IsOffice) item.LeadChange = LeadChanges.AfterSave(item.LeadChange, before, ItemSnapshot.Of(item));
 
             if (isNew) _db.JobItems.Add(item);
             kept.Add(item);
         }
 
-        _db.JobItems.RemoveRange(existing.Values.Except(kept).ToList());   // soft delete
+        var removed = existing.Values.Except(kept).ToList();
+        if (!IsOffice)
+            foreach (var item in removed) item.LeadChange = LeadChanges.AfterRemove(item.LeadChange, ItemSnapshot.Of(item));
+        _db.JobItems.RemoveRange(removed);   // soft delete
 
         return kept;
     }
@@ -300,6 +344,7 @@ public class JobService : IJobService
 
             var isNew = input.Id is null;
             var row = isNew ? new JobCostAdjustment { JobId = job.Id } : existing[input.Id!.Value];
+            var before = isNew ? null : CostSnapshot.Of(row);
 
             row.AdjType = input.Type;
             row.Description = Check.Required(input.Description, 200, "Description");
@@ -307,12 +352,16 @@ public class JobService : IJobService
             row.Qty = input.Qty;
             row.Amount = row.UnitPrice * row.Qty;
             row.Note = Check.Optional(input.Note, 500, "Note");
+            if (!IsOffice) row.LeadChange = LeadChanges.AfterSave(row.LeadChange, before, CostSnapshot.Of(row));
 
             if (isNew) _db.JobCostAdjustments.Add(row);
             kept.Add(row);
         }
 
-        _db.JobCostAdjustments.RemoveRange(existing.Values.Except(kept).ToList());
+        var removed = existing.Values.Except(kept).ToList();
+        if (!IsOffice)
+            foreach (var row in removed) row.LeadChange = LeadChanges.AfterRemove(row.LeadChange, CostSnapshot.Of(row));
+        _db.JobCostAdjustments.RemoveRange(removed);
 
         return kept.Concat(untouched).ToList();
     }
