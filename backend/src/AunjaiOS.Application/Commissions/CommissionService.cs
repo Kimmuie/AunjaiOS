@@ -444,7 +444,7 @@ public class CommissionService : ICommissionService
         var category = await _db.LedgerCategories.FirstOrDefaultAsync(c => c.Name == LedgerCategoryName, ct);
         if (category is null)
         {
-            category = new LedgerCategory { Name = LedgerCategoryName };
+            category = new LedgerCategory { Name = LedgerCategoryName, Color = "Red" };
             _db.LedgerCategories.Add(category);
         }
 

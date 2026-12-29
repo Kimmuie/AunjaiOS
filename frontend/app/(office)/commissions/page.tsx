@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { ExpenseCard } from "@/components/commissions/ExpenseCard";
 import { TeamCard } from "@/components/commissions/TeamCard";
 import type { CommissionDay } from "@/components/commissions/types";
@@ -10,6 +11,17 @@ import type { Staff } from "@/components/teams/types";
 import { authed } from "@/lib/session";
 
 const noSubscribe = () => () => {};
+
+/** A link such as /commissions?date=2026-12-29 (from the finance page). useSearchParams needs its own Suspense. */
+function DateFromLink({ onDate }: { onDate: (date: string) => void }) {
+  const date = useSearchParams().get("date");
+  useEffect(() => {
+    if (date === null) return;
+    onDate(date);
+    window.history.replaceState(null, "", "/commissions"); // used once, so coming back keeps your own date
+  }, [date, onDate]);
+  return null;
+}
 
 export default function CommissionsPage() {
   // "Today" is only known in the browser, so the server renders an empty date.
@@ -41,6 +53,7 @@ export default function CommissionsPage() {
 
   return (
     <div className="space-y-4">
+      <Suspense><DateFromLink onDate={setDay} /></Suspense>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">อนุมัติค่าคอมมิชชั่นและค่าใช้จ่าย</h1>

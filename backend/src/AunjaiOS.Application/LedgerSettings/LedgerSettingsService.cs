@@ -16,7 +16,7 @@ public class LedgerSettingsService : ILedgerSettingsService
     public async Task<IReadOnlyList<LedgerCategoryDto>> ListCategoriesAsync(CancellationToken ct) =>
         await _db.LedgerCategories.AsNoTracking()
             .OrderBy(c => c.Name)
-            .Select(c => new LedgerCategoryDto(c.Id, c.Name, _db.LedgerItems.Count(i => i.CategoryId == c.Id)))
+            .Select(c => new LedgerCategoryDto(c.Id, c.Name, _db.LedgerItems.Count(i => i.CategoryId == c.Id), c.Color))
             .ToListAsync(ct);
 
     public async Task<LedgerCategoryDto> CreateCategoryAsync(LedgerCategoryRequest r, CancellationToken ct)
@@ -24,10 +24,10 @@ public class LedgerSettingsService : ILedgerSettingsService
         var name = Check.Required(r.Name, 100, "Category name");
         await EnsureCategoryNameFreeAsync(name, null, ct);
 
-        var category = new LedgerCategory { Name = name, UpdatedByUserId = _currentUser.UserId };
+        var category = new LedgerCategory { Name = name, Color = CheckColor(r.Color), UpdatedByUserId = _currentUser.UserId };
         _db.LedgerCategories.Add(category);
         await _db.SaveChangesAsync(ct);
-        return new LedgerCategoryDto(category.Id, category.Name, 0);
+        return new LedgerCategoryDto(category.Id, category.Name, 0, category.Color);
     }
 
     public async Task<LedgerCategoryDto> UpdateCategoryAsync(Guid id, LedgerCategoryRequest r, CancellationToken ct)
@@ -37,11 +37,12 @@ public class LedgerSettingsService : ILedgerSettingsService
         await EnsureCategoryNameFreeAsync(name, id, ct);
 
         category.Name = name;
+        category.Color = CheckColor(r.Color);
         category.UpdatedByUserId = _currentUser.UserId;
         await _db.SaveChangesAsync(ct);
 
         var count = await _db.LedgerItems.CountAsync(i => i.CategoryId == id, ct);
-        return new LedgerCategoryDto(id, category.Name, count);
+        return new LedgerCategoryDto(id, category.Name, count, category.Color);
     }
 
     public async Task DeleteCategoryAsync(Guid id, CancellationToken ct)
@@ -133,6 +134,13 @@ public class LedgerSettingsService : ILedgerSettingsService
         if (await _db.LedgerItems.AnyAsync(i => i.CategoryId == categoryId && i.Name.ToLower() == lower && i.Id != exceptId, ct))
             throw new ConflictException("This category already has an item with this name.");
     }
+
+    private static string CheckColor(string? color) => color switch
+    {
+        null or "" => "Gray",
+        "Gray" or "Red" or "Yellow" or "Green" => color,
+        _ => throw new BadRequestException("Color must be Gray, Red, Yellow or Green.")
+    };
 
     private static void EnsureNotSystem(string name)
     {

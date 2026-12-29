@@ -65,7 +65,7 @@ export function Dropdown({ options, title, value, defaultValue, onChange, name, 
           size === "md" ? "py-2.5 text-base" : "py-2.5 text-sm")}>
         <span className="truncate">
           {title && <span className="text-muted">{title}: </span>}
-          {selected?.label}
+          {selected?.label ?? "\u00a0"}
         </span>
         <ChevronDown size={16} className={cn("shrink-0 transition-transform duration-200", open && "rotate-180")} />
       </button>

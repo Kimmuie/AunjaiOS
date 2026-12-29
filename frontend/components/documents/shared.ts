@@ -11,9 +11,9 @@ export type Note = { text: string; color: NoteColor };
 export type NotePreset = Note & { id: string };
 
 export const noteColors: Record<NoteColor, { label: string; text: string; dot: string }> = {
-  Red: { label: "แดง", text: "text-red-text", dot: "bg-red-text" },
-  Green: { label: "เขียว", text: "text-green-text", dot: "bg-green-text" },
-  Yellow: { label: "เหลือง", text: "text-yellow-text", dot: "bg-yellow" },
+  Red: { label: "แดง", text: "text-red", dot: "bg-red" },
+  Green: { label: "เขียว", text: "text-green", dot: "bg-green" },
+  Yellow: { label: "เหลือง", text: "text-yellow", dot: "bg-yellow" },
   Navy: { label: "กรมท่า", text: "text-navy", dot: "bg-navy" },
 };
 

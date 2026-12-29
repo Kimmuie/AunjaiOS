@@ -54,7 +54,7 @@ export function ServicePricing() {
   }
 
   const columns: Column<Row>[] = [
-    { header: "ชนิด/ขนาด", cell: (r) => <span className={r.rule ? "text-red-text" : ""}>{r.label}</span> },
+    { header: "ชนิด/ขนาด", cell: (r) => <span className={r.rule ? "text-red" : ""}>{r.label}</span> },
     ...tierTypes.map(([type, header]) => ({ header, cell: (r: Row) => cell(r, type) })),
   ];
   const rows: Row[] = [...data.services]
