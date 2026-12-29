@@ -10,6 +10,7 @@ import { officeNav, technicianNav } from "@/lib/nav";
 import { authed, type User } from "@/lib/session";
 import type { CommissionDay } from "@/components/commissions/types";
 import { today } from "@/components/jobs/types";
+import { isNewlyExpired, type Promotion } from "@/components/promotions/types";
 
 // Phones have no user card, so office roles get this as a normal menu item.
 const profileItem = { href: "/profile", label: "จัดการโปรไฟล์", icon: UserIcon };
@@ -59,6 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       // Commission: something from today is waiting for อนุมัติ.
       authed<CommissionDay>(`/commissions/${today()}`).then(
         (d) => show("/commissions", [...d.expenses, ...d.teams].some((card) => !card.approved)), ignore);
+      authed<Promotion[]>("/promotions").then((list) => show("/promotions", list.some(isNewlyExpired)), ignore);
     }
 
     let timer: ReturnType<typeof setTimeout>;

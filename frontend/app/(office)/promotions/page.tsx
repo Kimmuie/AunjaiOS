@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { PromotionModal } from "@/components/promotions/PromotionModal";
 import { PromotionViewModal } from "@/components/promotions/PromotionViewModal";
-import { promoStatuses, promoTypes, statusOf, type Promotion } from "@/components/promotions/types";
+import { isNewlyExpired, markSeen, promoStatuses, promoTypes, statusOf, type Promotion } from "@/components/promotions/types";
 import { thaiDate } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { DataList } from "@/components/ui/DataList";
@@ -40,6 +40,13 @@ export default function PromotionsPage() {
     authed<Promotion[]>("/promotions").then(setPromotions, (e: Error) => toast(e.message));
   }, [version]);
 
+  // Opening a promotion counts as seeing that it expired.
+  useEffect(() => { if (linked) markSeen(linked); }, [linked]);
+  const show = (promotion: Promotion, readOnly = false) => {
+    markSeen(promotion);
+    setOpen({ promotion, readOnly });
+  };
+
   return (
     <div className="space-y-4">
       <Suspense><OpenFromLink onLink={setLink} /></Suspense>
@@ -54,11 +61,15 @@ export default function PromotionsPage() {
           options: Object.entries(promoStatuses).map(([value, s]) => ({ value, label: s.label })) }}
         add={{ label: "สร้างโปรโมชั่นใหม่", onClick: () => setOpen({}) }}
         actions={(p) => [
-          { label: "ดูรายละเอียด", icon: Eye, onClick: () => setOpen({ promotion: p, readOnly: true }) },
-          { label: "แก้ไข", icon: Pencil, onClick: () => setOpen({ promotion: p }) },
+          { label: "ดูรายละเอียด", icon: Eye, onClick: () => show(p, true) },
+          { label: "แก้ไข", icon: Pencil, onClick: () => show(p) },
         ]}
         columns={[
-          { header: "ชื่อโปรโมชั่น", cell: (p) => <b className="font-bold">{p.name}</b> },
+          { header: "ชื่อโปรโมชั่น", cell: (p) => (
+            <span className="flex items-center gap-2">
+              <b className="font-bold">{p.name}</b>
+              {isNewlyExpired(p) && <span role="img" aria-label="เพิ่งหมดอายุ" className="size-2.5 shrink-0 rounded-full bg-red" />}
+            </span>) },
           { header: "รายละเอียดโปรโมชั่น", cell: (p) => (
             <div className="min-w-64 whitespace-normal text-left font-normal">
               <b>{promoTypes[p.promoType]}</b>

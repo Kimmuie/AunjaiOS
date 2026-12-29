@@ -27,3 +27,18 @@ export type PromotionCustomer = {
   lineId: string | null; facebook: string | null; places: string[];
 };
 export type PromotionUsage = { units: number; amount: number; customers: PromotionCustomer[] };
+// หมดอายุ promotions this browser has already opened. The end date is part of the key,
+// so one that is extended and expires again shows its red dot again.
+const SEEN = "aunjai.seenExpired";
+const seenKey = (p: Promotion) => `${p.id}:${p.endDate}`;
+const seenList = (): string[] => {
+  try { return JSON.parse(localStorage.getItem(SEEN) ?? "[]"); } catch { return []; }
+};
+
+export const isNewlyExpired = (p: Promotion) => statusOf(p) === "Expired" && !seenList().includes(seenKey(p));
+
+export function markSeen(p: Promotion) {
+  if (!isNewlyExpired(p)) return;
+  try { localStorage.setItem(SEEN, JSON.stringify([...seenList(), seenKey(p)])); } catch { return; }
+  window.dispatchEvent(new Event("data-changed")); // the sidebar checks its dots again
+}

@@ -8,6 +8,7 @@ import type { FinanceRow } from "@/components/finance/types";
 import { itemTypes, today } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { authed } from "@/lib/session";
+import { ChartColumnBig, CircleDollarSign } from "lucide-react";
 
 type ServiceIncome = { name: string; count: number; amount: number };
 
