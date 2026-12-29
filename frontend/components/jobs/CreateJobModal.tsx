@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Calendar, NotepadText, Receipt, CircleUserRound } from "lucide-react";
+import { Calendar, NotepadText, Receipt, CircleUserRound, Tag } from "lucide-react";
 import { MapCard, mapsUrl, typeLabel, type Customer } from "@/components/customers/shared";
 import { confirmAlert, toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -154,12 +154,28 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
     ...costs.filter((c) => c.kind !== "Deposit").map((c) => ({ key: c.key, label: `[${costTypes[c.kind]}] ${c.description}`,
       amount: c.kind === "Discount" ? -Number(c.price) : Number(c.price) * Number(c.qty) })),
   ];
-  const subtotal = Math.max(0, lines.reduce((sum, l) => sum + l.amount, 0));
-  const vat = who.type === "Company" ? Math.round(subtotal * VAT_RATE * 100) / 100 : 0;
+  // The server owns the promotion rules, so it is asked what this form would get.
+  const [promos, setPromos] = useState<{ name: string; amount: number }[]>([]);
+  const ask = JSON.stringify({
+    phone: who.contactPhone, date: when.date, jobId: job?.id ?? null,
+    items: items.map((i) => ({ type: i.kind, qty: Number(i.qty), unitPrice: priceOf(i) })).filter((i) => i.qty >= 1 && i.qty <= 100),
+    otherCharges: lines.slice(items.length).reduce((sum, l) => sum + l.amount, 0),
+  });
+  useEffect(() => {
+    if (!when.date) return;
+    let old = false; // a slow reply must not replace a newer one
+    const wait = setTimeout(() => authed<{ name: string; amount: number }[]>("/promotions/preview", { method: "POST", body: ask })
+      .then((p) => !old && setPromos(p), () => !old && setPromos([])), 400);
+    return () => { old = true; clearTimeout(wait); };
+  }, [ask, when.date]);
+  const promoLines = promos.map((p, i) => ({ key: `promo${i}`, label: `ส่วนลดโปรโมชั่น (${p.name})`, amount: -p.amount }));
+
+  const subtotal = [...lines, ...promoLines].reduce((sum, l) => sum + l.amount, 0);
+  const vat = who.type === "Company" && subtotal > 0 ? Math.round(subtotal * VAT_RATE * 100) / 100 : 0;
   const deposits = costs.filter((c) => c.kind === "Deposit").map((c) => ({ key: c.key, label: `[${costTypes.Deposit}]`, amount: -Number(c.price) }));
-  const total = Math.max(0, deposits.reduce((sum, d) => sum + d.amount, subtotal + vat));
+  const total = deposits.reduce((sum, d) => sum + d.amount, subtotal + vat);
   // Order on screen: services and charges, then VAT, then what was already paid.
-  const shownLines = [...lines, ...(vat > 0 ? [{ key: "vat", label: "ภาษีมูลค่าเพิ่ม (VAT 7%)", amount: vat }] : []), ...deposits];
+  const shownLines = [...lines, ...(vat > 0 ? [{ key: "vat", label: "ภาษีมูลค่าเพิ่ม (VAT 7%)", amount: vat }] : []), ...deposits, ...promoLines];
 
   // A half-finished save already created a draft, so the list must reload.
   function close() {
@@ -332,10 +348,15 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
             <div className="border-b border-line pb-2"><SectionTitle icon={Receipt}>สรุปประมาณการค่าบริการ</SectionTitle></div>
             {shownLines.length === 0 && <p className="py-4 text-center text-muted">ยังไม่มีรายการค่าบริการ</p>}
             {shownLines.map((l) => (
-              <p key={l.key} className="flex justify-between gap-3"><span className="truncate">{l.label}</span>
-                <b className={l.amount < 0 ? "text-green-text" : ""}>{l.amount === 0 ? "รอกำหนดราคา" : `${l.amount < 0 ? "-" : ""}${baht(Math.abs(l.amount))}`}</b></p>
+              <p key={l.key} className={`flex justify-between gap-3 ${l.key.startsWith("promo") ? "font-bold text-green-text" : ""}`}>
+                <span className="flex min-w-0 items-center gap-1.5">{l.key.startsWith("promo") && <Tag size={14} strokeWidth={3} className="shrink-0" />}<span className="truncate">{l.label}</span></span>
+                <span className="font-semibold">{l.amount === 0 ? "รอกำหนดราคา" : baht(l.amount)}</span>
+              </p>
             ))}
-            <p className="flex justify-between border-t border-line pt-2 text-lg font-bold"><span>ยอดรวมสุทธิโดยประมาณ</span><span>{baht(total)}</span></p>
+            <div className="flex items-center justify-between gap-3 border-t border-line pt-3 text-lg font-bold">
+              <p>ยอดรวมสุทธิโดยประมาณ<br />(Total Estimate)</p>
+              <p className="text-2xl">{baht(total)}</p>
+            </div>
           </section>
         </div>
         <footer className="flex flex-wrap justify-between gap-2 border-t border-line px-6 py-4">

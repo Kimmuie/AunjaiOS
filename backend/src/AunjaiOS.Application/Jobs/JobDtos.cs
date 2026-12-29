@@ -1,3 +1,5 @@
+using AunjaiOS.Application.Promotions;
+
 namespace AunjaiOS.Application.Jobs;
 
 // DTO = the shape of JSON going in and out. Entities are never sent to clients directly.
@@ -69,5 +71,6 @@ public record JobDetailDto(
     bool CanChangeStatus, bool CanEditWork,       // so the UI knows which buttons to show
     IReadOnlyList<JobItemDto> Items, IReadOnlyList<JobAdjustmentDto> Adjustments)
 {
+    public IReadOnlyList<PromotionDiscountDto> Promotions { get; init; } = [];   // automatic discounts
     public IReadOnlyList<JobChangeDto> Changes { get; init; } = [];   // edits by a team leader
 }

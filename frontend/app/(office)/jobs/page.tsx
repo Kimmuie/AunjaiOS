@@ -183,7 +183,7 @@ export default function JobsPage() {
             { header: "นัดหมาย", cell: (j) => <Appointment job={j} showDate={!day} /> },
             { header: "สถานะ", cell: (j) => <Pill {...states[stateOf(j)]} /> },
             { header: "ยอดเงิน", cell: (j) => (
-              <div>{baht(j.totalAmount)}{deposit(j) > 0 && <p className="text-xs font-normal text-muted">คงเหลือ {baht(Math.max(0, j.totalAmount - deposit(j)))}</p>}</div>) },
+              <div>{baht(j.totalAmount)}{deposit(j) > 0 && <p className="text-xs font-normal text-muted">มัดจำ {baht(deposit(j))}</p>}</div>) },
           ]}
           actions={(j) => actions(j.id)} actionColumns={2} />
       )}

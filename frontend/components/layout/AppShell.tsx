@@ -125,10 +125,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
       <aside className={cn("sticky top-0 z-10 hidden h-dvh shrink-0 flex-col gap-4 bg-navy p-3 shadow-[6px_0_16px_rgba(0,0,0,0.18)] transition-[width] duration-200 md:flex",
         collapsed ? "w-18" : "w-72")}>
-        <div className={cn("flex items-center gap-3 py-3 px-1", collapsed && "justify-center")}>
+        <div className={cn("flex items-center gap-3 py-3", collapsed && "justify-center")}>
           <button type="button" onClick={toggleSidebar} aria-expanded={!collapsed}
             aria-label={collapsed ? "เปิดแถบเมนู" : "ปิดแถบเมนู"} title={collapsed ? "เปิดแถบเมนู" : "ปิดแถบเมนู"}
-            className="cursor-pointer rounded-lg p-2 text-yellow hover:bg-navy-light">
+            className="cursor-pointer rounded-lg p-3 text-yellow hover:bg-navy-light">
             <PanelLeft className="text-white" size={24} />
           </button>
           {!collapsed && <p className="text-2xl font-days-one whitespace-nowrap text-yellow">AUNJAI OS</p>}

@@ -2,7 +2,8 @@
 
 import { ExternalLink, Eye, Pencil } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { CustomerModal } from "@/components/customers/CustomerModal";
 import { CustomerView } from "@/components/customers/CustomerView";
 import { typeLabel, type Customer as BaseCustomer } from "@/components/customers/shared";
@@ -16,6 +17,7 @@ import { authed } from "@/lib/session";
 
 type Customer = BaseCustomer & { nextServiceDate: string | null };
 type Page = { items: Customer[]; totalCount: number };
+type StampCard = { customerId: string; holderCode: string; promotionId: string; name: string; stamps: number; goal: number };
 
 const sorts = [
   { value: "CodeDesc", label: "รหัสลูกค้า (มากไปน้อย)" },
@@ -37,13 +39,29 @@ async function fetchAll(sort: string) {
   }
 }
 
+function SearchFromLink({ onSearch }: { onSearch: (text: string) => void }) {
+  const text = useSearchParams().get("search");
+  useEffect(() => {
+    if (text === null) return;
+    onSearch(text);
+    window.history.replaceState(null, "", "/customers"); // used once
+  }, [text, onSearch]);
+  return null;
+}
+
 export default function CustomersPage() {
+  const [search, setSearch] = useState("");
   const [rows, setRows] = useState<Customer[]>([]);
   const [stats, setStats] = useState<{ totalCustomers: number; repeatCustomers: number }>();
   const [sort, setSort] = useState("CodeDesc");
   const [version, setVersion] = useState(0); // bump to reload
   const [editing, setEditing] = useState<Customer | "new">();
   const [viewing, setViewing] = useState<Customer>();
+  const [stampCards, setStampCards] = useState<StampCard[]>([]);
+
+  useEffect(() => {
+    authed<StampCard[]>("/promotions/cards").then(setStampCards, (e: Error) => toast(e.message));
+  }, []);
 
   useEffect(() => {
     const fail = (e: Error) => toast(e.message);
@@ -69,6 +87,7 @@ export default function CustomersPage() {
 
   return (
     <div className="space-y-4">
+      <Suspense><SearchFromLink onSearch={setSearch} /></Suspense>
       <div>
         <h1 className="text-2xl font-bold">ฐานข้อมูลลูกค้า</h1>
         <p className="text-sm text-muted">ระบบจัดเก็บข้อมูลลูกค้า ประวัติการให้บริการ และสิทธิ์โปรโมชั่น</p>
@@ -81,7 +100,7 @@ export default function CustomersPage() {
           </Card>
         ))}
       </div>
-      <DataList rows={shown} rowKey={(c) => c.id} pageSize={6}
+      <DataList rows={shown} rowKey={(c) => c.id} pageSize={6} search={search} onSearch={setSearch}
         searchText={(c) => `${c.code} ${c.name} ${c.contactPhone} ${c.lineId ?? ""} ${c.facebook ?? ""} ${c.places.map((p) => p.placeName).join(" ")}`}
         toolbar={<Dropdown title="เรียงตาม" options={sorts} value={sort} onChange={setSort} className="min-w-64" />}
         filter={{ label: "ประเภทลูกค้า", match: (c, v) => c.type === v,
@@ -100,7 +119,6 @@ export default function CustomersPage() {
             <ul className="min-w-64 list-inside list-disc whitespace-normal text-left font-normal">
               {c.places.map((p) => <li key={p.id}>{p.placeName}</li>)}
             </ul>) },
-          // TODO: the promotions page should read ?search= and filter by it.
           { header: "ประวัติบริการ", cell: (c) => (
             <div className="flex flex-col items-center gap-1">
               <Link className={linkPill} href={`/jobs?search=${encodeURIComponent(c.name)}`}>{c.serviceCount} ครั้ง</Link>
@@ -110,8 +128,18 @@ export default function CustomersPage() {
                 </p>
               )}
             </div>) },
-          { header: "โปรโมชั่น", cell: (c) => (
-            <Link className={linkPill} href={`/promotions?search=${encodeURIComponent(c.name)}`}>ดูโปรโมชั่น</Link>) },
+          { header: "โปรโมชั่น", cell: (c) => {
+            const mine = stampCards.filter((s) => s.customerId === c.id);
+            return mine.length === 0 ? <span className="font-normal text-muted">-</span> : (
+              <div className="flex flex-col items-center gap-2">
+                {mine.map((s) => (
+                  <Link key={s.promotionId} className={`${linkPill}`}
+                    href={`/promotions?promotion=${s.promotionId}&customer=${encodeURIComponent(s.holderCode)}`}>
+                    {s.name} ({s.stamps}/{s.goal})
+                  </Link>
+                ))}
+              </div>);
+          } },
           { header: "จัดการ", cell: (c) => (
             <div className="flex justify-center gap-2">
               <Button variant="secondary" aria-label="ดูข้อมูล" className="p-2!" onClick={() => setViewing(c)}><Eye size={14} /></Button>

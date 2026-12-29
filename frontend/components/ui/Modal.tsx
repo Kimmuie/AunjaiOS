@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/Button";
 type Props = {
   title: string;
   subtitle?: string;
+  badge?: React.ReactNode; // shown beside the title
   showClose?: boolean; // X at the top right, for read-only popups
   onClose: () => void;
   children: React.ReactNode;
 };
 
-export function Modal({ title, subtitle, showClose, onClose, children }: Props) {
+export function Modal({ title, subtitle, badge, showClose, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
 
@@ -21,7 +22,7 @@ export function Modal({ title, subtitle, showClose, onClose, children }: Props) 
       className="m-auto w-[calc(100%-2rem)] max-w-4xl rounded-xl bg-white text-navy backdrop:bg-navy/60 backdrop:backdrop-blur-sm">
       <header className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
         <div>
-          <h2 className="text-xl font-bold">{title}</h2>
+          <h2 className="flex flex-wrap items-center gap-3 text-xl font-bold">{title}{badge}</h2>
           {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
         </div>
         {showClose && (

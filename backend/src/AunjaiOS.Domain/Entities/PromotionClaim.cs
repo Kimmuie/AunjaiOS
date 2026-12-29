@@ -14,6 +14,8 @@ public class PromotionClaim : BaseEntity
 
     public int StampsEarned { get; set; }
     public int StampsRequired { get; set; }
+    public int RewardUnits { get; set; }                  // air units discounted on this job
+    public decimal DiscountAmount { get; set; }
     public decimal? QualifyingSpend { get; set; }
 
     public Guid? ReviewedByUserId { get; set; }

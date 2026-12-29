@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Pagination } from "@/components/ui/Pagination";
 import { RowActions, type RowAction } from "@/components/ui/RowActions";
+import { cn } from "@/lib/cn";
 
 export type Column<T> = { header: string; cell: (row: T) => React.ReactNode };
 
@@ -25,12 +26,22 @@ type Props<T> = {
   pinned?: T[]; // always on top: ignores search, filter and pages
   pageSize?: number;
   actionColumns?: 2;
+  searchPlaceholder?: string;
+  onRowClick?: (row: T) => void;
+  selectedKey?: string; // highlighted
+  startKey?: string; // open on the page that holds this row (rows must be there on the first render)
+  search?: string; // pass both to control the search box from the page
+  onSearch?: (text: string) => void;
 };
 
-export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar, top, add, onEdit, canEdit, actions, pinned = [], pageSize = 10, actionColumns }: Props<T>) {
-  const [search, setSearch] = useState("");
+export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar, top, add, onEdit, canEdit, actions, pinned = [], pageSize = 10, actionColumns, searchPlaceholder = "ค้นหาชื่อรายการ", onRowClick, selectedKey, startKey, search: given, onSearch }: Props<T>) {
+  const [own, setOwn] = useState("");
+  const search = given ?? own;
   const [selected, setSelected] = useState("");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => {
+    const at = startKey ? rows.findIndex((row) => rowKey(row) === startKey) : -1;
+    return at < 0 ? 1 : Math.floor(at / pageSize) + 1;
+  });
 
   const found = rows.filter((row) =>
     searchText(row).toLowerCase().includes(search.trim().toLowerCase()) &&
@@ -50,8 +61,8 @@ export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar
       {top ? <div className="rounded-t-xl border-x border-t border-line bg-white p-3">{top}</div> : <div className="rounded-t-xl border-x border-t border-line bg-white p-4 flex flex-wrap gap-3">
         <label className="flex min-w-48 flex-1 items-center gap-2 rounded-lg border border-line bg-page px-3">
           <Search size={16} />
-          <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            placeholder="ค้นหาชื่อรายการ" aria-label="ค้นหา" className="w-full bg-transparent py-2 text-sm outline-none" />
+          <input value={search} onChange={(e) => { setOwn(e.target.value); onSearch?.(e.target.value); setPage(1); }}
+            placeholder={searchPlaceholder} aria-label="ค้นหา" className="w-full bg-transparent py-2 text-sm outline-none" />
         </label>
         {toolbar}
         {filter && (
@@ -74,7 +85,9 @@ export function DataList<T>({ columns, rows, rowKey, searchText, filter, toolbar
           </thead>
           <tbody>
             {visible.map((row) => (
-              <tr key={rowKey(row)} className="border-t border-line font-semibold align-top">
+              <tr key={rowKey(row)} onClick={onRowClick && (() => onRowClick(row))}
+                className={cn("border-t border-line font-semibold align-top", onRowClick && "cursor-pointer hover:bg-soft",
+                  rowKey(row) === selectedKey && "bg-soft")}>
                 {columns.map((c) => <td key={c.header} className="px-4 py-3 text-center first:text-left">{c.cell(row)}</td>)}
                 {manage && <td className="px-4 py-2"><RowActions actions={buttons(row)} columns={actionColumns} /></td>}
               </tr>

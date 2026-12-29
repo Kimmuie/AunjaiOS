@@ -1,3 +1,5 @@
+using AunjaiOS.Application.Promotions;
+
 namespace AunjaiOS.Application.Jobs;
 
 public class JobService : IJobService
@@ -88,7 +90,7 @@ public class JobService : IJobService
             job.PlaceId, job.Place?.PlaceName, job.Place?.GoogleMapsUrl, job.Place?.Lat, job.Place?.Lng,
             job.TeamId, job.Team?.TeamName,
             job.ScheduledDate, job.TimeSlot, job.Status, job.DraftStatus,
-            job.TotalAmount, deposit, Math.Max(0, job.TotalAmount - deposit),
+            job.TotalAmount, deposit, job.TotalAmount - deposit,
             CanChangeStatus: canAct && (IsOffice || job.Status != JobStatus.Completed),
             CanEditWork: canAct && (IsOffice || job.Status != JobStatus.Completed),
             job.Items.OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
@@ -100,7 +102,8 @@ public class JobService : IJobService
                                                   a.Amount, a.Note))
                 .ToList())
         {
-            Changes = changes[job.Id].ToList()
+            Changes = changes[job.Id].ToList(),
+            Promotions = await PromotionsOfAsync(job.Id, ct)
         };
     }
 
@@ -209,6 +212,8 @@ public class JobService : IJobService
         job.CompletionCrew = status == JobStatus.Completed
             ? await CompletionCrew.CaptureAsync(_db, job.TeamId, ct)
             : null;
+        // Stamps earned since the booking may unlock a reward now.
+        await RecalculateTotalAsync(job, job.Items, job.CostAdjustments, ct);
         await _db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }
@@ -401,13 +406,52 @@ public class JobService : IJobService
         var total = items.Sum(i => i.ItemType == ServiceTierType.BuyBack ? -i.LineTotal : i.LineTotal)
             + costs.Where(a => a.AdjType == AdjustmentType.ExtraCharge).Sum(a => a.Amount)
             - costs.Where(a => a.AdjType == AdjustmentType.Discount).Sum(a => a.Amount);
-        total = Math.Max(0, total);
+        var sold = total + items.Where(i => i.ItemType == ServiceTierType.BuyBack).Sum(i => i.LineTotal);
+        total -= await ApplyPromotionAsync(job, items, sold, ct);
+        if (total > 0 && await _db.Customers.AnyAsync(c => c.Id == job.CustomerId && c.Type == CustomerType.Company, ct))
 
         // Companies pay VAT on top of the price.
         if (await _db.Customers.AnyAsync(c => c.Id == job.CustomerId && c.Type == CustomerType.Company, ct))
             total += Math.Round(total * VatRate, 2, MidpointRounding.AwayFromZero);
 
         job.TotalAmount = total;
+    }
+
+    /// Writes this job's claims and returns the money taken off. Saved with the job.
+    private async Task<decimal> ApplyPromotionAsync(Job job, IEnumerable<JobItem> items, decimal cap, CancellationToken ct)
+    {
+        var units = items.Where(i => i.ItemType != ServiceTierType.BuyBack)
+            .OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
+            .SelectMany(i => Enumerable.Repeat(new PromoUnit(i.ItemType, i.UnitPrice), i.Qty)).ToList();
+        var phone = (await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == job.CustomerId, ct))?.ContactPhone ?? "";
+        var outcomes = await PromotionApplier.EvaluateAsync(_db, phone, job.ScheduledDate, job.Id, units, cap, ct);
+
+        var claims = await _db.PromotionClaims.Where(c => c.JobId == job.Id).ToListAsync(ct);
+        foreach (var (promotion, result) in outcomes)
+        {
+            var claim = claims.FirstOrDefault(c => c.PromotionId == promotion.Id);
+            if (claim is null) _db.PromotionClaims.Add(claim = new PromotionClaim { JobId = job.Id, PromotionId = promotion.Id });
+            claim.CustomerId = job.CustomerId;
+            claim.StampsEarned = result.StampsEarned;
+            claim.StampsRequired = promotion.StampGoal ?? 1;
+            claim.RewardUnits = result.RewardUnits;
+            claim.DiscountAmount = result.Discount;
+        }
+        _db.PromotionClaims.RemoveRange(claims.Where(c => outcomes.All(o => o.Promotion.Id != c.PromotionId)));
+
+        return outcomes.Sum(o => o.Result.Discount);
+    }
+
+    private async Task<List<PromotionDiscountDto>> PromotionsOfAsync(Guid jobId, CancellationToken ct)
+    {
+        var claims = await _db.PromotionClaims.AsNoTracking()
+            .Where(c => c.JobId == jobId && c.DiscountAmount > 0).ToListAsync(ct);
+        var ids = claims.Select(c => c.PromotionId).ToList();
+        var promotions = await _db.Promotions.IgnoreQueryFilters().AsNoTracking()
+            .Where(p => ids.Contains(p.Id)).OrderBy(p => p.CreatedAt).ToListAsync(ct);
+        return promotions
+            .Select(p => new PromotionDiscountDto(p.Name, claims.Where(c => c.PromotionId == p.Id).Sum(c => c.DiscountAmount)))
+            .ToList();
     }
 
     /// Rejects ids that belong to another job (or don't exist), and the same id sent twice.

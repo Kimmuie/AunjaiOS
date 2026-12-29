@@ -26,15 +26,17 @@ export function DocumentSheet({ kind, job, customer, seller, notes }: Props) {
       label: i.itemType === "BuyInstall" && (i.brand || i.model)
         ? `แอร์ ${[i.brand, i.model && `รุ่น ${i.model}`].filter(Boolean).join(" ")} พร้อมติดตั้ง`
         : describe(i).replace(/ x \d+ เครื่อง$/, "") + (i.itemType === "BuyBack" ? ` ${[i.brand, i.model].filter(Boolean).join(" ")}` : ""),
-      qty: i.qty, price: (i.itemType === "BuyBack" ? -1 : 1) * i.unitPrice,
+      qty: i.qty as number | null, price: (i.itemType === "BuyBack" ? -1 : 1) * i.unitPrice, promo: false,
     })),
-    ...job.adjustments.filter((a) => a.adjType === "ExtraCharge").map((a) => ({ key: a.id, label: a.description, qty: a.qty, price: a.unitPrice })),
+    ...job.adjustments.filter((a) => a.adjType === "ExtraCharge").map((a) => ({ key: a.id, label: a.description, qty: a.qty, price: a.unitPrice, promo: false })),
+    // Promotions are lines of their own with a negative amount, and no quantity.
+    ...(job.promotions ?? []).map((p, i) => ({ key: `promo${i}`, label: `ส่วนลดโปรโมชั่น (${p.name})`, qty: null, price: -p.amount, promo: true })),
   ];
   const sum = (type: "Discount" | "Deposit") => job.adjustments.filter((a) => a.adjType === type).reduce((s, a) => s + a.unitPrice * a.qty, 0);
-  const subtotal = rows.reduce((s, r) => s + r.price * r.qty, 0);
+  const subtotal = rows.reduce((s, r) => s + r.price * (r.qty ?? 1), 0);
   const discount = sum("Discount");
   const deposit = sum("Deposit");
-  const beforeVat = Math.max(0, subtotal - discount);
+  const beforeVat = subtotal - discount;
   const vat = Math.max(0, job.totalAmount - beforeVat); // the server owns the total
 
   const totals: [string, string][] = [
@@ -91,11 +93,11 @@ export function DocumentSheet({ kind, job, customer, seller, notes }: Props) {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} className="break-inside-avoid">
+            <tr key={r.key} className={`break-inside-avoid ${r.promo ? "text-green-text" : ""}`}>
               <td className={cell}>{r.label}</td>
               <td className={`${cell} text-center font-bold`}>{r.qty}</td>
-              <td className={`${cell} text-right`}>{money(r.price)}</td>
-              <td className={`${cell} text-right font-bold`}>{money(r.price * r.qty)}</td>
+              <td className={`${cell} text-right`}>{r.qty !== null && money(r.price)}</td>
+              <td className={`${cell} text-right font-bold`}>{money(r.price * (r.qty ?? 1))}</td>
             </tr>
           ))}
           {Array.from({ length: blanks }, (_, i) => (
@@ -112,8 +114,8 @@ export function DocumentSheet({ kind, job, customer, seller, notes }: Props) {
         </ul>
         <dl className="w-80 shrink-0 border-l border-line">
           {totals.map(([label, value]) => (
-            <div key={label} className="flex justify-between border-b border-line bg-page px-4 py-1.5">
-              <dt>{label}</dt><dd className="font-bold">{value}</dd>
+            <div key={label} className="flex justify-between gap-3 border-b border-line bg-page px-4 py-1.5">
+              <dt>{label}</dt><dd className="shrink-0 font-bold">{value}</dd>
             </div>
           ))}
           <div className="flex items-center justify-between bg-navy px-4 py-2 font-bold text-white">

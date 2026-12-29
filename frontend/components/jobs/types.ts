@@ -55,7 +55,7 @@ export const thaiDate = (date: string) => new Date(`${date}T00:00`).toLocaleDate
 // Satang are shown only when there are some: ฿1,200 but ฿7,837.50
 export const baht = (n: number) => {
   const value = Math.round(n * 100) / 100;
-  return `฿${value.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })}`;
+  return `${value < 0 ? "-" : ""}฿${Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })}`;
 };
 
 /** Start of a typed time slot in minutes, from the first "10:00" or "10.00" in it. null = no time found. */
@@ -95,6 +95,7 @@ export type JobDetail = {
   items: { id: string; itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null; unitPrice: number; lineTotal: number }[];
   adjustments: { id: string; adjType: Job["adjustments"][number]["adjType"]; description: string; unitPrice: number; qty: number; note: string | null }[];
   changes: JobChange[];
+  promotions?: { name: string; amount: number }[]; // automatic discounts
 };
 
 export const jobActions = (onView: () => void, onEdit: () => void, onDocument: (kind: "quotation" | "receipt") => void): RowAction[] => [
