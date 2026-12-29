@@ -18,6 +18,10 @@ public class FinanceController : ControllerBase
     public async Task<IActionResult> List(DateOnly? from, DateOnly? to, CancellationToken ct) =>
         Ok(await _service.ListAsync(from, to, ct));
 
+    [HttpGet("services")]
+    public async Task<IActionResult> Services(DateOnly from, DateOnly to, CancellationToken ct) =>
+        Ok(await _service.ServiceIncomeAsync(from, to, ct));
+        
     [HttpPost]
     public async Task<IActionResult> Create(FinanceRequest request, CancellationToken ct)
     {

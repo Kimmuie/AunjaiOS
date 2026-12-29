@@ -52,12 +52,12 @@ export function FinanceModal({ row, categories, items, onClose, onSaved }: Props
   }
 
   async function remove() {
-    const ok = await confirmAlert({ title: "ลบรายการนี้?", description: "รายการจะไม่ถูกนำไปคิดยอดอีก", confirmText: "ลบ" });
+    const ok = await confirmAlert({ title: "ลบรายการนี้?", description: "รายการจะไม่ถูกนำไปคิดยอดอีก", confirmText: "ปิดใช้งาน" });
     if (ok) send(`/finance/${row!.id}`, { method: "DELETE" }, "ลบแล้ว");
   }
 
   return (
-    <Modal title={row ? "แก้ไขรายการ" : "สร้างค่าใช้จ่าย (Create New Expense)"} showClose onClose={onClose}>
+    <Modal title={row ? "แก้ไขค่าใช้จ่าย" : "สร้างค่าใช้จ่าย"} onClose={onClose}>
       <form onSubmit={save} noValidate>
         <div className="space-y-4 p-6">
           <div className="grid gap-4 md:grid-cols-2">
@@ -86,7 +86,7 @@ export function FinanceModal({ row, categories, items, onClose, onSaved }: Props
         <footer className="flex justify-between border-t border-line px-6 py-4">
           <div className="flex gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>ยกเลิก</Button>
-            {row && <Button type="button" variant="danger" disabled={busy} onClick={remove}>ลบ</Button>}
+            {row && <Button type="button" variant="danger" disabled={busy} onClick={remove}>ปิดใช้งาน</Button>}
           </div>
           <Button type="submit" disabled={busy}>บันทึก</Button>
         </footer>

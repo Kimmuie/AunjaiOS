@@ -3,6 +3,7 @@ namespace AunjaiOS.Application.Finance;
 public interface IFinanceService
 {
     Task<List<FinanceRowDto>> ListAsync(DateOnly? from, DateOnly? to, CancellationToken ct);
+    Task<List<ServiceIncomeDto>> ServiceIncomeAsync(DateOnly from, DateOnly to, CancellationToken ct);
     Task CreateAsync(FinanceRequest request, CancellationToken ct);
     Task UpdateAsync(Guid id, FinanceRequest request, CancellationToken ct);
     Task DeleteAsync(Guid id, CancellationToken ct);
@@ -76,6 +77,46 @@ public class FinanceService : IFinanceService
             ServiceCategoryName, null, null, j.TotalAmount)));
 
         return rows.OrderByDescending(r => r.Date).ToList();
+    }
+
+    /// Splits service income by what was sold. Discounts, promotions and VAT get their own rows,
+    /// so the rows add up to the job totals. Hand-typed income is listed under its own name.
+    public async Task<List<ServiceIncomeDto>> ServiceIncomeAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var jobs = await _db.Jobs.AsNoTracking()
+            .Where(j => j.Status == JobStatus.Completed && j.DraftStatus == DraftStatus.Finalized
+                        && j.ScheduledDate >= from && j.ScheduledDate <= to)
+            .ToListAsync(ct);
+        var ids = jobs.Select(j => j.Id).ToList();
+        var items = await _db.JobItems.AsNoTracking().Where(i => ids.Contains(i.JobId)).ToListAsync(ct);
+        var costs = await _db.JobCostAdjustments.AsNoTracking().Where(a => ids.Contains(a.JobId)).ToListAsync(ct);
+        var claims = await _db.PromotionClaims.AsNoTracking()
+            .Where(c => c.JobId != null && ids.Contains(c.JobId.Value)).ToListAsync(ct);
+
+        var rows = new List<ServiceIncomeDto>();
+        rows.AddRange(items.GroupBy(i => i.ItemType).Select(g => new ServiceIncomeDto(
+            g.Key.ToString(), g.Sum(i => i.Qty),
+            g.Key == ServiceTierType.BuyBack ? -g.Sum(i => i.LineTotal) : g.Sum(i => i.LineTotal))));
+        var extras = costs.Where(a => a.AdjType == AdjustmentType.ExtraCharge).ToList();
+        if (extras.Count > 0)   // all extra charges together, whatever their names
+            rows.Add(new ServiceIncomeDto("Extra", extras.Sum(a => a.Qty), extras.Sum(a => a.Amount)));
+
+        var discounts = costs.Where(a => a.AdjType == AdjustmentType.Discount).ToList();
+        var discount = discounts.Sum(a => a.Amount);
+        var promotion = claims.Sum(c => c.DiscountAmount);
+        // What is left of the job totals is the VAT charged to companies.
+        var vat = jobs.Sum(j => j.TotalAmount) - rows.Sum(r => r.Amount) + discount + promotion;
+        if (discount != 0) rows.Add(new ServiceIncomeDto("Discount", discounts.Count, -discount));
+        if (promotion != 0) rows.Add(new ServiceIncomeDto("Promotion", claims.Count(c => c.DiscountAmount > 0), -promotion));
+        if (vat != 0) rows.Add(new ServiceIncomeDto("Vat", 0, vat));
+
+        var manual = (await ListAsync(from, to, ct)).Where(r => r.Source == FinanceSource.Manual && r.Amount > 0);
+        rows.AddRange(manual.GroupBy(r => r.Title).Select(g => new ServiceIncomeDto(g.Key, g.Count(), g.Sum(r => r.Amount))));
+
+        // A job charge and a hand-typed record may share a name: one row for both.
+        return rows.GroupBy(r => r.Name)
+            .Select(g => new ServiceIncomeDto(g.Key, g.Sum(r => r.Count), g.Sum(r => r.Amount)))
+            .OrderByDescending(r => r.Amount).ToList();
     }
 
     // Approval notes are "team · name" (commission) or "name · expense" (monthly). The name is the nickname.

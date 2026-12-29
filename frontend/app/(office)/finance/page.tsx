@@ -88,7 +88,7 @@ export default function FinancePage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-2xl font-bold">จัดการรายรับ - รายจ่าย (Revenue Management)</h1>
+        <h1 className="text-2xl font-bold">จัดการบัญชีรายรับ - รายจ่าย</h1>
         <p className="text-sm text-muted">ระบบบริหารกระแสเงินสด ค่าใช้จ่ายอะไหล่ ค่าน้ำมันเชื้อเพลิง ค่าคอมมิชชั่นช่าง และวิเคราะห์กำไรสุทธิ</p>
       </header>
 

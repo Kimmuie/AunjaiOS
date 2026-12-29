@@ -9,3 +9,4 @@ public record FinanceRowDto(
     string CategoryName, Guid? CategoryId, Guid? ItemId, decimal Amount);
 
 public record FinanceRequest(Guid CategoryId, Guid ItemId, string? Note, decimal Amount, DateOnly Date);
+public record ServiceIncomeDto(string Name, int Count, decimal Amount);
