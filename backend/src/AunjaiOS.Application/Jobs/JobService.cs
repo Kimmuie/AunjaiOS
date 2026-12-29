@@ -134,7 +134,10 @@ public class JobService : IJobService
         if (job.DraftStatus == DraftStatus.Finalized && !r.Finalize)
             throw new ConflictException("A finalized job cannot go back to draft.");
 
+        var oldTeamId = job.TeamId;
         await FillBookingAsync(job, r, ct);
+        if (job.Status == JobStatus.Completed && job.TeamId != oldTeamId)
+            job.CompletionCrew = await CompletionCrew.CaptureAsync(_db, job.TeamId, ct);
         await RecalculateTotalAsync(job, job.Items, job.CostAdjustments, ct);
         await SaveWithJobNumberAsync(ct);
         return await GetAsync(id, ct);
@@ -202,6 +205,10 @@ public class JobService : IJobService
             throw new ConflictException("Some items have no price yet. Ask an admin to set it first.");
 
         job.Status = status;
+        job.CommissionOverride = null;
+        job.CompletionCrew = status == JobStatus.Completed
+            ? await CompletionCrew.CaptureAsync(_db, job.TeamId, ct)
+            : null;
         await _db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }

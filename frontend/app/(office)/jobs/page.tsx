@@ -147,7 +147,7 @@ export default function JobsPage() {
     <div className="space-y-4">
       <Suspense><SearchFromLink onSearch={showSearch} /></Suspense>
       <div>
-        <h1 className="text-2xl font-bold">รายการงานบริการ (Service Job Management)</h1>
+        <h1 className="text-2xl font-bold">รายการงานบริการ</h1>
         <p className="text-sm text-muted">ศูนย์ติดตามและจ่ายงานบริการช่างแอร์ ตรวจสอบสถานะงาน</p>
       </div>
 
@@ -174,10 +174,10 @@ export default function JobsPage() {
             { header: "ข้อมูลลูกค้า", cell: (j) => (
               <div className="w-40 whitespace-normal text-left font-normal">
                 <b>{j.customerName}</b>
-                <p>{j.placeName}</p>
-                <p>โทร: {j.customerPhone}</p>
-                {j.lineId && <p>LINE: {j.lineId}</p>}
-                {j.facebook && <p>FB: {j.facebook}</p>}
+                <p className="text-muted">{j.placeName}</p>
+                <p className="text-muted">โทร: {j.customerPhone}</p>
+                {j.lineId && <p className="text-muted">LINE: {j.lineId}</p>}
+                {j.facebook && <p className="text-muted">FB: {j.facebook}</p>}
               </div>) },
             { header: "ประเภทบริการ", cell: (j) => <ul className="min-w-48 list-disc whitespace-normal pl-4 text-left font-normal">{summary(j).map((line, i) => <li key={i}>{line}</li>)}</ul> },
             { header: "นัดหมาย", cell: (j) => <Appointment job={j} showDate={!day} /> },

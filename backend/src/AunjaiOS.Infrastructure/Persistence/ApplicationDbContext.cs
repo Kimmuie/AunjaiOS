@@ -37,6 +37,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<LedgerItem> LedgerItems => Set<LedgerItem>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<MonthlyExpense> MonthlyExpenses => Set<MonthlyExpense>();
+    public DbSet<MonthlyPayment> MonthlyPayments => Set<MonthlyPayment>();
+    public DbSet<TeamExtra> TeamExtras => Set<TeamExtra>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     // Defaults for the WHOLE model. Specific properties can still override these.

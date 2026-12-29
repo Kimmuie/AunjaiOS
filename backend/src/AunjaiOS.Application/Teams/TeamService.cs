@@ -32,7 +32,7 @@ public class TeamService : ITeamService
             .Select(m => new
             {
                 m.TeamId, m.Id, m.UserId, m.User.FullName, m.User.Phone, m.User.AvatarUrl,
-                m.MemberRole, m.Status, m.CommissionPct
+                m.MemberRole, m.AbsentOn, m.CommissionPct
             })
             .ToListAsync(ct);
 
@@ -51,7 +51,7 @@ public class TeamService : ITeamService
             members.Where(m => m.TeamId == t.Id)
                    .OrderBy(m => m.MemberRole == MemberRole.Lead ? 0 : 1).ThenBy(m => m.FullName)   // lead first (the crown)
                    .Select(m => new TeamMemberDto(m.Id, m.UserId, m.FullName, m.Phone, m.AvatarUrl,
-                                                  m.MemberRole, m.Status, m.CommissionPct))
+                                                  m.MemberRole, TeamMember.StatusFrom(m.AbsentOn), m.CommissionPct))
                    .ToList(),
             equipment.Select(e => new TeamEquipmentDto(
                           e.Id, e.Name,
@@ -214,11 +214,12 @@ public class TeamService : ITeamService
             .Select(x => new
             {
                 x.Id, x.UserId, x.User.FullName, x.User.Phone, x.User.AvatarUrl,
-                x.MemberRole, x.Status, x.CommissionPct
+                x.MemberRole, x.AbsentOn, x.CommissionPct
             })
             .FirstAsync(ct);
 
-        return new TeamMemberDto(m.Id, m.UserId, m.FullName, m.Phone, m.AvatarUrl, m.MemberRole, m.Status, m.CommissionPct);
+        return new TeamMemberDto(m.Id, m.UserId, m.FullName, m.Phone, m.AvatarUrl, m.MemberRole,
+            TeamMember.StatusFrom(m.AbsentOn), m.CommissionPct);
     }
 
     /// A team has one lead: making someone lead turns the previous lead back into a normal technician.

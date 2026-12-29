@@ -234,7 +234,12 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_commission_runs_approved_by_user_id");
 
                     b.HasIndex("JobId")
-                        .HasDatabaseName("ix_commission_runs_job_id");
+                        .IsUnique()
+                        .HasDatabaseName("ix_commission_runs_job_id")
+                        .HasFilter("is_deleted = false");
+
+                    b.HasIndex("PeriodStart")
+                        .HasDatabaseName("ix_commission_runs_period_start");
 
                     b.ToTable("commission_runs", (string)null);
                 });
@@ -425,6 +430,16 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<decimal?>("CommissionOverride")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("commission_override");
+
+                    b.Property<string>("CompletionCrew")
+                        .HasMaxLength(200)
+                        .HasColumnType("jsonb")
+                        .HasColumnName("completion_crew");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -950,6 +965,62 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                     b.ToTable("monthly_expenses", (string)null);
                 });
 
+            modelBuilder.Entity("AunjaiOS.Domain.Entities.MonthlyPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_monthly_payments");
+
+                    b.HasIndex("DueDate", "UserId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_monthly_payments_due_date_user_id_name")
+                        .HasFilter("is_deleted = false");
+
+                    b.ToTable("monthly_payments", (string)null);
+                });
+
             modelBuilder.Entity("AunjaiOS.Domain.Entities.NotePreset", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1385,11 +1456,63 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                     b.ToTable("team_equipment_statuses", (string)null);
                 });
 
+            modelBuilder.Entity("AunjaiOS.Domain.Entities.TeamExtra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UserIds")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("jsonb")
+                        .HasColumnName("user_ids");
+
+                    b.HasKey("Id")
+                        .HasName("pk_team_extras");
+
+                    b.HasIndex("Date", "TeamId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_team_extras_date_team_id")
+                        .HasFilter("is_deleted = false");
+
+                    b.ToTable("team_extras", (string)null);
+                });
+
             modelBuilder.Entity("AunjaiOS.Domain.Entities.TeamMember", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<DateOnly?>("AbsentOn")
+                        .HasColumnType("date")
+                        .HasColumnName("absent_on");
 
                     b.Property<decimal>("CommissionPct")
                         .HasPrecision(12, 2)
@@ -1413,12 +1536,6 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("member_role");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("status");
 
                     b.Property<Guid>("TeamId")
                         .HasColumnType("uuid")

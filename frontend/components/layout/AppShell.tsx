@@ -9,6 +9,8 @@ import { UserCard } from "@/components/layout/UserCard";
 import { cn } from "@/lib/cn";
 import { officeNav, technicianNav } from "@/lib/nav";
 import { authed, type User } from "@/lib/session";
+import type { CommissionDay } from "@/components/commissions/types";
+import { today } from "@/components/jobs/types";
 
 // Phones have no user card, so office roles get this as a normal menu item.
 const profileItem = { href: "/profile", label: "จัดการโปรไฟล์", icon: UserIcon };
@@ -19,6 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User>();
   const [hasProblem, setHasProblem] = useState(false);
+  const [hasUnpaid, setHasUnpaid] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -32,6 +35,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user || user.role === "Technician") return;
     authed<{ totalCount: number }>("/jobs?status=Problem").then((r) => setHasProblem(r.totalCount > 0), () => {});
+  }, [user, pathname]);
+
+
+  // Red dot on the commission menu while something from today is waiting for อนุมัติ.
+  useEffect(() => {
+    if (!user || user.role === "Technician") return;
+    const check = () => authed<CommissionDay>(`/commissions/${today()}`).then(
+      (d) => setHasUnpaid([...d.expenses, ...d.teams].some((card) => !card.approved)), () => {});
+    check();
+    window.addEventListener("commissions-updated", check); // sent by the commission page
+    return () => window.removeEventListener("commissions-updated", check);
   }, [user, pathname]);
 
   if (!user) return (
@@ -53,7 +67,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           pathname === href ? "bg-yellow font-semibold text-navy" : "bg-soft text-navy md:bg-transparent md:text-white md:hover:bg-navy-light")}>
         <Icon size={20} className="shrink-0" />
         <span className="flex-1">{label}</span>
-        {href === "/jobs" && hasProblem && <span role="img" aria-label="มีงานที่มีปัญหา" className="size-3 rounded-full bg-red-text" />}
+        {href === "/jobs" && hasProblem && <span role="img" aria-label="มีงานที่มีปัญหา" className="size-3 rounded-full bg-red" />}
+        {href === "/commissions" && hasUnpaid && <span role="img" aria-label="มีรายการรออนุมัติ" className="size-3 rounded-full bg-red" />}
         <ChevronRight size={18} className="md:hidden" />
       </Link>
     ));

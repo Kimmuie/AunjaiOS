@@ -10,6 +10,7 @@ using AunjaiOS.Application.LedgerSettings;
 using AunjaiOS.Application.Jobs; 
 using AunjaiOS.Application.Documents;
 using AunjaiOS.Application.MonthlyExpenses;
+using AunjaiOS.Application.Commissions;    
 namespace AunjaiOS.Application;
 
 public static class DependencyInjection
@@ -27,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IJobService, JobService>();
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<IMonthlyExpenseService, MonthlyExpenseService>();
+        services.AddScoped<ICommissionService, CommissionService>();
         return services;
     }
 }

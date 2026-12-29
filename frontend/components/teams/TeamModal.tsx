@@ -88,7 +88,7 @@ export function TeamModal({ team, staff, gear, onClose, onSaved }: Props) {
           <div className="flex items-center justify-between">
             <SectionTitle icon={CircleUserRound}>รายชื่อช่าง</SectionTitle>
             <Picker multiple placeholder="ค้นหาชื่อช่าง" emptyText="ไม่พบช่าง"
-              trigger={<><Plus size={16} />เพิ่มช่าง</>}
+              trigger={<><Plus size={16} />จัดการช่าง</>}
               options={staff.filter((u) => u.role === "Technician").map((u) => ({ value: u.id, label: u.nickname || u.fullName }))}
               selected={members.map((m) => m.userId)} onChange={selectStaff} />
           </div>
@@ -100,11 +100,11 @@ export function TeamModal({ team, staff, gear, onClose, onSaved }: Props) {
                   onClick={() => setMembers((l) => l.map((x) => ({ ...x, memberRole: x.userId === m.userId ? "Lead" : "Tech" })))}>
                   <Crown size={18} className={m.memberRole === "Lead" ? "text-yellow" : "text-line"} />
                 </button>
-                <span className="flex-1">{m.fullName}</span>
+                <span className="flex-1">{staff.find((s) => s.id === m.userId)?.nickname || m.fullName}</span>
                 <b>{m.phone}</b>
                 <Dropdown className="w-32" options={toOptions(memberStatus)} value={m.status}
                   onChange={(v) => change(m.userId, { status: v as Member["status"] })} />
-                <button type="button" aria-label="นำออก" className="cursor-pointer"
+                <button type="button" aria-label="นำออก" className="cursor-pointer pl-5"
                   onClick={() => setMembers((l) => l.filter((x) => x.userId !== m.userId))}><X size={16} /></button>
               </li>
             ))}

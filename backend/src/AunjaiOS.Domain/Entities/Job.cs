@@ -22,7 +22,8 @@ public class Job : BaseEntity
     public JobStatus Status { get; set; } = JobStatus.Pending;
     public DraftStatus DraftStatus { get; set; } = DraftStatus.Draft;
     public decimal TotalAmount { get; set; }              // recalculated by the application
-
+    public string? CompletionCrew { get; set; }   // jsonb
+    public decimal? CommissionOverride { get; set; }
     public ICollection<JobItem> Items { get; set; } = new List<JobItem>();
     public ICollection<JobCostAdjustment> CostAdjustments { get; set; } = new List<JobCostAdjustment>();
 }
