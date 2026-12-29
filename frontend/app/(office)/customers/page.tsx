@@ -26,7 +26,7 @@ const sorts = [
   { value: "DueAsc", label: "กำหนดการ (น้อยไปมาก)" },
   { value: "NameAsc", label: "ชื่อ (ก-ฮ)" },
 ];
-const linkPill = "inline-flex items-center gap-2 rounded-full border border-line bg-soft px-4 py-1";
+const linkPill = "inline-flex items-center gap-2 rounded-md border border-line bg-soft hover:bg-line px-4 py-1";
 
 async function fetchAll(sort: string) {
   const all: Customer[] = [];
@@ -103,7 +103,7 @@ export default function CustomersPage() {
           // TODO: the promotions page should read ?search= and filter by it.
           { header: "ประวัติบริการ", cell: (c) => (
             <div className="flex flex-col items-center gap-1">
-              <Link className={linkPill} href={`/jobs?search=${encodeURIComponent(c.name)}`}>{c.serviceCount} ครั้ง<ExternalLink size={14} /></Link>
+              <Link className={linkPill} href={`/jobs?search=${encodeURIComponent(c.name)}`}>{c.serviceCount} ครั้ง</Link>
               {c.nextServiceDate && (
                 <p className={`text-xs font-normal ${daysUntil(c.nextServiceDate) <= 0 ? "font-semibold text-red-text" : "text-muted"}`}>
                   {thaiDate(c.nextServiceDate)}<br />{countdown(c.nextServiceDate)}
@@ -111,7 +111,7 @@ export default function CustomersPage() {
               )}
             </div>) },
           { header: "โปรโมชั่น", cell: (c) => (
-            <Link className={linkPill} href={`/promotions?search=${encodeURIComponent(c.name)}`}>ดูโปรโมชั่น<ExternalLink size={14} /></Link>) },
+            <Link className={linkPill} href={`/promotions?search=${encodeURIComponent(c.name)}`}>ดูโปรโมชั่น</Link>) },
           { header: "จัดการ", cell: (c) => (
             <div className="flex justify-center gap-2">
               <Button variant="secondary" aria-label="ดูข้อมูล" className="p-2!" onClick={() => setViewing(c)}><Eye size={14} /></Button>

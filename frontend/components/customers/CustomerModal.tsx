@@ -8,6 +8,7 @@ import { TextField } from "@/components/ui/TextField";
 import { authed } from "@/lib/session";
 import { coordinates, mapsUrl, MapCard, typeLabel, type Customer } from "./shared";
 import { confirmAlert, toast } from "@/components/ui/Alert";
+import { Map } from "lucide-react";
 
 // fromCompany = this row follows the company address until the user edits it.
 type Row = { key: string; id?: string; address: string; url: string; fromCompany?: boolean };
@@ -124,7 +125,7 @@ export function CustomerModal({ customer: c, nextCode, onClose, onSaved }: Props
               <TextField label="เบอร์โทรศัพท์ติดต่อ" type="tel" required value={form.contactPhone} onChange={(e) => set({ contactPhone: e.target.value })} />
             </div>
           </div>
-          <RowList title="ข้อมูลสถานที่" rows={rows} onChange={setRows} create={(): Row => ({ key: crypto.randomUUID(), address: "", url: "" })}>
+          <RowList icon={Map} title="ข้อมูลสถานที่" rows={rows} onChange={setRows} create={(): Row => ({ key: crypto.randomUUID(), address: "", url: "" })}>
             {(row, update) => (
               <div className="grid gap-3 lg:grid-cols-2">
                 <div className="space-y-3">

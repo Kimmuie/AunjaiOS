@@ -1,11 +1,13 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Plus, Trash2, type LucideIcon } from "lucide-react";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 type InputProps<T> = {
   mode?: "input";
   title: string;
+  icon?: LucideIcon;
   rows: T[];
   onChange: (rows: T[]) => void;
   header?: React.ReactNode; // shown under the title, e.g. a type selector
@@ -31,12 +33,11 @@ const Number = ({ n }: { n: number }) => (
 /** Numbered rows with a yellow edge: editable fields (default), or read-only with mode="view". */
 export function RowList<T extends { key: string }>(props: InputProps<T> | ViewProps<T>) {
   if (props.mode === "view") return <ViewRows {...props} />;
-
-  const { title, rows, onChange, create, header, rowTitle, children } = props;
+  const { title, icon, rows, onChange, create, header, rowTitle, children } = props;
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold">{title}</h3>
+        <SectionTitle icon={icon}>{title}</SectionTitle>
         <Button className="flex items-center gap-1" onClick={() => onChange([...rows, create()])}>
           <Plus size={16} />เพิ่มรายการ
         </Button>

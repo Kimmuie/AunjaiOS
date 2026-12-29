@@ -9,6 +9,7 @@ import { RowList } from "@/components/ui/RowList";
 import { TextField } from "@/components/ui/TextField";
 import { authed } from "@/lib/session";
 import { roles, toOptions, type Expense, type Staff } from "./types";
+import { CircleDollarSign } from "lucide-react";
 
 type Row = { key: string; name: string; payDay: string; amount: string };
 type Props = { person: Staff; expenses: Expense[]; onClose: () => void; onSaved: () => void };
@@ -62,7 +63,7 @@ export function StaffModal({ person, expenses, onClose, onSaved }: Props) {
             <Dropdown size="md" className="mt-1" value={role} onChange={setRole}
               options={toOptions(roles).filter((o) => o.value !== "Owner")} />
           </div>
-          <RowList title="ค่าใช้จ่ายรายเดือน" rows={rows} onChange={setRows}
+          <RowList icon={CircleDollarSign} title="ค่าใช้จ่ายรายเดือน" rows={rows} onChange={setRows}
             create={() => ({ key: crypto.randomUUID(), name: "", payDay: "15", amount: "" })}>
             {(row, update) => (
               <div className="grid gap-3 sm:grid-cols-3">

@@ -11,7 +11,8 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import { FormModal } from "@/components/ui/FormModal";
 import { TextField } from "@/components/ui/TextField";
 import { authed } from "@/lib/session";
-import { Plus } from "lucide-react";
+import { Plus, SquareText, Landmark, CircleUserRound } from "lucide-react";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PROFILES = "/settings/documents/profiles";
 const NOTES = "/settings/documents/notes";
@@ -91,13 +92,13 @@ export function DocumentSettings() {
   return (
     <>
     <Card className="space-y-6">
-      <div className="space-y-2">
-        <h3 className="font-bold">ประเภทลูกค้า</h3>
+      <div className="space-y-3">
+        <SectionTitle icon={CircleUserRound}>ประเภทลูกค้า</SectionTitle> 
         <Choices className="grid-cols-2" value={type} onChange={(v) => setType(v as CustomerType)}
           options={[{ value: "Individual", label: "บุคคลธรรมดา" }, { value: "Company", label: "บริษัท" }]} />
 
         {profile && <>
-          <h3 className="font-bold">หัวเอกสาร</h3>
+          <SectionTitle icon={SquareText}>รายละเอียดธุรกิจ</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="flex flex-col text-sm font-semibold text-muted">
               โลโก้
@@ -121,7 +122,7 @@ export function DocumentSettings() {
             </div>
           </div>
 
-          <h3 className="font-bold">บัญชีธนาคาร</h3>
+          <SectionTitle icon={Landmark}>บัญชีธนาคาร</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="text-sm font-semibold text-muted">ธนาคาร
               <Dropdown size="md" className="mt-1" value={profile.bankCode ?? ""} onChange={(bankCode) => set({ bankCode })}

@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { RowList } from "@/components/ui/RowList";
 import { TextField } from "@/components/ui/TextField";
 import { authed } from "@/lib/session";
+import { NotepadText } from "lucide-react";
 
 type Category = { id: string; name: string };
 type Item = { id: string; name: string; categoryId: string };
@@ -112,12 +113,12 @@ function CategoryModal({ category, items, onClose, onChanged }: ModalProps) {
   }
 
   return (
-    <Modal title={category ? `แก้ไข ${category.name}` : "สร้างหมวดหมู่"} onClose={onClose}>
+    <Modal title={category ? `แก้ไขหมวดหมู่` : "สร้างหมวดหมู่"} onClose={onClose}>
       <form onSubmit={save}>
         <div className="max-h-[70dvh] space-y-4 overflow-y-auto p-6">
           <TextField label="ชื่อหมวดหมู่" required maxLength={100} value={name} disabled={isLocked}
             onChange={(e) => setName(e.target.value)} />
-          <RowList title="รายการ" rows={rows} onChange={setRows} create={() => ({ key: crypto.randomUUID(), name: "" })}>
+          <RowList icon={NotepadText} title="รายการ" rows={rows} onChange={setRows} create={() => ({ key: crypto.randomUUID(), name: "" })}>
             {(row, update) => (
               <TextField label="ชื่อรายการ" required maxLength={200} value={row.name}
                 onChange={(e) => update({ name: e.target.value })} />

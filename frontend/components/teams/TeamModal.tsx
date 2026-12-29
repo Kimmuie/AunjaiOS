@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, Plus, X } from "lucide-react";
+import { Crown, Plus, X, SquareText, CircleUserRound, NotepadText } from "lucide-react";
 import { useState } from "react";
 import { confirmAlert, toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Picker } from "@/components/ui/Picker";
 import { TextField } from "@/components/ui/TextField";
 import { authed } from "@/lib/session";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { gearStatus, memberStatus, toOptions, type Gear, type Member, type Staff, type Team } from "./types";
 
 type Props = { team?: Team; staff: Staff[]; gear: Gear[]; onClose: () => void; onSaved: () => void };
@@ -78,14 +79,14 @@ export function TeamModal({ team, staff, gear, onClose, onSaved }: Props) {
     <Modal title={team ? "จัดการทีม" : "สร้างทีมใหม่"} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="max-h-[65dvh] space-y-4 overflow-y-auto p-6">
-          <h3 className="font-bold">รายละเอียดทีม</h3>
+          <SectionTitle icon={SquareText}>รายละเอียดทีม</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="ชื่อทีม" required value={name} onChange={(e) => setName(e.target.value)} />
             <TextField label="รถที่ใช้" value={vehicle} onChange={(e) => setVehicle(e.target.value)} />
           </div>
 
           <div className="flex items-center justify-between">
-            <h3 className="font-bold">รายชื่อช่าง</h3>
+            <SectionTitle icon={CircleUserRound}>รายชื่อช่าง</SectionTitle>
             <Picker multiple placeholder="ค้นหาชื่อช่าง" emptyText="ไม่พบช่าง"
               trigger={<><Plus size={16} />เพิ่มช่าง</>}
               options={staff.filter((u) => u.role === "Technician").map((u) => ({ value: u.id, label: u.nickname || u.fullName }))}
@@ -109,7 +110,7 @@ export function TeamModal({ team, staff, gear, onClose, onSaved }: Props) {
             ))}
           </ul>
 
-          <h3 className="font-bold">รายการอุปกรณ์</h3>
+          <SectionTitle icon={NotepadText}>รายการอุปกรณ์</SectionTitle>
           <ul className="space-y-2 rounded-lg border border-line p-3 text-sm">
             {items.map((g) => (
               <li key={g.equipmentItemId} className="flex items-center justify-between gap-2">

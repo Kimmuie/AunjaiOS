@@ -1,12 +1,13 @@
 "use client";
 
-import { Calendar, NotepadText, Receipt, User } from "lucide-react";
+import { Calendar, NotepadText, Receipt, CircleUserRound } from "lucide-react";
 import { coordinates, MapCard, typeLabel, type Customer } from "@/components/customers/shared";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
 import { RowList } from "@/components/ui/RowList";
 import { EditedBadge } from "./EditedBadge";
 import { acTypes, baht, describe, itemTypes, states, type JobChange, type JobDetail } from "./types";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const typedPrice = ["Repair", "BuyInstall", "BuyBack"]; // types whose price was typed by hand, so it is shown per row
 const costTitles = { Deposit: "เก็บค่ามัดจำ", Discount: "ส่วนลด", ExtraCharge: "ค่าใช้จ่ายเพิ่มเติม" };
@@ -34,7 +35,7 @@ export function ViewJobModal({ job, customer, onClose }: { job: JobDetail; custo
   return (
     <Modal title="ดูรายละเอียดใบงานบริการ" subtitle={`#${job.jobNumber ?? "Draft"}`} showClose onClose={onClose}>
       <div className="max-h-[75dvh] space-y-5 overflow-y-auto p-4 sm:p-6">
-        <Section icon={User} title="ข้อมูลลูกค้าและการติดต่อ">
+        <Section icon={CircleUserRound} title="ข้อมูลลูกค้า">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-4">
               <Info label="ชื่อ-นามสกุล">{job.customerName}</Info>
@@ -78,7 +79,7 @@ export function ViewJobModal({ job, customer, onClose }: { job: JobDetail; custo
           <Removed changes={changes.filter((c) => c.kind === "Removed" && c.cost)} />
         </Section>
 
-        <Section icon={Calendar} title="กำหนดการนัดหมายและมอบหมายทีมช่าง">
+        <Section icon={Calendar} title="กำหนดการนัดหมาย">
           <div className="grid gap-4 sm:grid-cols-2">
             <Info label="วันที่นัดหมาย">{`${month} / ${date} / ${year}`}</Info>
             <Info label="ช่วงเวลาเข้าบริการ">{job.timeSlot ?? "-"}</Info>
@@ -107,10 +108,10 @@ export function ViewJobModal({ job, customer, onClose }: { job: JobDetail; custo
   );
 }
 
-function Section({ icon: Icon, title, children }: { icon: typeof User; title: string; children: React.ReactNode }) {
+function Section({ icon: Icon, title, children }: { icon: typeof CircleUserRound; title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3 rounded-xl border border-line p-4 shadow-sm">
-      <h3 className="flex items-center gap-2 font-bold"><Icon size={18} />{title}</h3>
+      <SectionTitle icon={Icon}>{title}</SectionTitle>
       {children}
     </section>
   );

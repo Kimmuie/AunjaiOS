@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Calendar, NotepadText, Receipt, CircleUserRound } from "lucide-react";
 import { MapCard, mapsUrl, typeLabel, type Customer } from "@/components/customers/shared";
 import { confirmAlert, toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -12,6 +13,7 @@ import { TextField } from "@/components/ui/TextField";
 import { authed } from "@/lib/session";
 import { Choices } from "./Choices";
 import { acTypes, baht, describe, itemTypes, statuses, today, toOptions, type JobDetail } from "./types";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 
 type Item = { key: string; id?: string; saved?: { kind: string; acType: string; btu: string; price: number }; kind: string; acType: string; btu: string; qty: string; brand: string; model: string; price: string; note: string };
 type Cost = { key: string; id?: string; kind: string; description: string; price: string; qty: string; note: string };
@@ -219,7 +221,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
       <form onSubmit={save} onKeyDown={(e) => e.key === "Enter" && e.target instanceof HTMLInputElement && e.preventDefault()}>
         <div className="max-h-[65dvh] space-y-5 overflow-y-auto p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-bold">ข้อมูลลูกค้าและสถานที่หน้างาน</h3>
+            <SectionTitle icon={CircleUserRound}>ข้อมูลลูกค้าและสถานที่หน้างาน</SectionTitle>
             <Picker trigger="ดึงประวัติลูกค้าเก่า" placeholder="ค้นหาลูกค้า" selected={picked} onChange={pick}
               options={customers.flatMap((c) => c.places.map((p) => ({
                 value: `${c.id}|${p.id}`,
@@ -258,7 +260,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
             </div>
           </div>
 
-          <RowList title="รายละเอียดงานบริการ" rows={items} onChange={setItems}
+          <RowList title="รายละเอียดงานบริการ" icon={NotepadText} rows={items} onChange={setItems}
             header={<Choices options={toOptions(itemTypes)} value={itemKind} onChange={setItemKind} />}
             rowTitle={(row) => itemTypes[row.kind]}
             create={(): Item => ({ key: newKey(), kind: itemKind, acType: "Wall", btu: "", qty: "1", brand: "", model: "", price: "", note: "" })}>
@@ -289,7 +291,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
             }}
           </RowList>
 
-          <RowList title="รายละเอียดค่าใช้จ่าย" rows={costs} onChange={setCosts}
+          <RowList title="รายละเอียดค่าใช้จ่าย" icon={NotepadText} rows={costs} onChange={setCosts}
             header={<Choices className="grid-cols-1 sm:grid-cols-3" options={toOptions(costTypes)} value={costKind} onChange={setCostKind} />}
             rowTitle={(row) => costTypes[row.kind]}
             create={(): Cost => ({ key: newKey(), kind: costKind, description: "", price: "", qty: "1", note: "" })}>
@@ -311,7 +313,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
             }}
           </RowList>
 
-          <h3 className="font-bold">กำหนดการนัดหมายและมอบหมายทีมช่าง</h3>
+          <SectionTitle icon={Calendar}>กำหนดการนัดหมายและมอบหมายทีมช่าง</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="วันที่นัดหมาย" type="date" required value={when.date} onChange={(e) => setWhen({ ...when, date: e.target.value })} />
             <TextField label="ช่วงเวลาเข้าบริการ" required maxLength={200} placeholder="เช่น 10:00"
@@ -327,7 +329,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
           </div>
 
           <section className="space-y-2 rounded-xl border border-line p-4 text-sm">
-            <h3 className="border-b border-line pb-2 font-bold">สรุปประมาณการค่าบริการ</h3>
+            <div className="border-b border-line pb-2"><SectionTitle icon={Receipt}>สรุปประมาณการค่าบริการ</SectionTitle></div>
             {shownLines.length === 0 && <p className="py-4 text-center text-muted">ยังไม่มีรายการค่าบริการ</p>}
             {shownLines.map((l) => (
               <p key={l.key} className="flex justify-between gap-3"><span className="truncate">{l.label}</span>

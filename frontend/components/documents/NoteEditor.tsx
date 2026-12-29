@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, Plus, Trash } from "lucide-react";
+import { Check, Plus, Trash, CircleExclamationPoint } from "lucide-react";
 import { useState } from "react";
 import { Choices } from "@/components/jobs/Choices";
 import { toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { SectionTitle } from "@/components/ui/SectionTitle";
 import { noteColors, type Note, type NoteColor, type NotePreset } from "./shared";
 
 /** `key` and `custom` exist only on screen: custom = typed by hand, otherwise picked from the presets. */
@@ -27,7 +28,7 @@ export function NoteEditor({ rows, presets, onChange }: { rows: NoteRow[]; prese
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-bold">แก้ไขหมายเหตุ</h3>
+        <SectionTitle icon={CircleExclamationPoint}>แก้ไขหมายเหตุ</SectionTitle>
         <Button onClick={add} className="flex items-center gap-2"><Plus size={16} />เพิ่มรายการ</Button>
       </div>
       <Choices className="grid-cols-2" options={[{ value: "preset", label: "ตัวเลือก" }, { value: "custom", label: "กำหนดเอง" }]} value={mode} onChange={setMode} />
