@@ -6,11 +6,13 @@ import { useRef, useState, type ComponentProps } from "react";
 type Props = ComponentProps<"input"> & {
   label: string;
   icon?: LucideIcon;
+  error?: string; // shown under the box, which turns red
 };
 
 export function TextField({
   label,
   icon: Icon,
+  error,
   type,
   required,
   readOnly,
@@ -40,7 +42,7 @@ export function TextField({
         className={`mt-1 flex items-center gap-2 rounded-lg text-muted ${
           readOnly
             ? "px-1"
-            : "border border-line bg-page px-3"
+            : `border bg-page px-3 ${error ? "border-red" : "border-line"}`
         } ${isDate && !readOnly ? "cursor-pointer" : ""}`}
       >
         {Icon && <Icon size={18} />}
@@ -58,6 +60,8 @@ export function TextField({
             required={required}
             readOnly={readOnly}
             type={inputType}
+            // Scrolling the page over a focused number box would change its value, so let go of it first.
+            onWheel={type === "number" ? (e) => e.currentTarget.blur() : props.onWheel}
             className={`w-full min-w-0 bg-transparent py-2.5 text-base font-normal text-muted outline-none ${
               isDate ? "cursor-pointer" : ""
             }`}
@@ -75,6 +79,7 @@ export function TextField({
           </button>
         )}
       </span>
+      {error && <span role="alert" className="mt-1 block text-xs font-normal text-red-text">{error}</span>}
     </label>
   );
 }

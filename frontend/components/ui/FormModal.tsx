@@ -58,9 +58,9 @@ export function FormModal({ title, fields, onClose, onSubmit, onDeactivate }: Pr
   }
 
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal title={title} showClose onClose={onClose}>
       <form onSubmit={submit}>
-        <div className="grid max-h-[75dvh] gap-4 overflow-y-auto p-6 sm:grid-cols-2">
+        <div className="grid max-h-[73dvh] gap-4 overflow-y-auto p-6 sm:grid-cols-2">
           {fields.map(({ name, label, half, options, defaultValue, type = "text", ...rest }) => (
             <div key={name} className={half ? "" : "sm:col-span-2"}>
               {options ? (
@@ -79,7 +79,7 @@ export function FormModal({ title, fields, onClose, onSubmit, onDeactivate }: Pr
         </div>
         <footer className="flex justify-between border-t border-line px-6 py-4">
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={onClose}>ยกเลิก</Button>
+            {/* <Button variant="secondary" onClick={onClose}>ยกเลิก</Button> */}
             {onDeactivate && <Button variant="danger" disabled={busy} onClick={deactivate}>ปิดใช้งาน</Button>}
           </div>
           <Button type="submit" disabled={busy}>บันทึก</Button>

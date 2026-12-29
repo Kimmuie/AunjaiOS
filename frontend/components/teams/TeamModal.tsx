@@ -76,7 +76,7 @@ export function TeamModal({ team, staff, gear, onClose, onSaved }: Props) {
   }
 
   return (
-    <Modal title={team ? "จัดการทีม" : "สร้างทีมใหม่"} onClose={onClose}>
+    <Modal title={team ? "จัดการทีม" : "สร้างทีมใหม่"} showClose onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="max-h-[65dvh] space-y-4 overflow-y-auto p-6">
           <SectionTitle icon={SquareText}>รายละเอียดทีม</SectionTitle>
@@ -123,7 +123,7 @@ export function TeamModal({ team, staff, gear, onClose, onSaved }: Props) {
         </div>
         <footer className="flex justify-between border-t border-line px-6 py-4">
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={onClose}>ยกเลิก</Button>
+            {/* <Button variant="secondary" onClick={onClose}>ยกเลิก</Button> */}
             {team && <Button variant="danger" disabled={busy} onClick={remove}>ปิดใช้งาน</Button>}
           </div>
           <Button type="submit" disabled={busy}>บันทึก</Button>

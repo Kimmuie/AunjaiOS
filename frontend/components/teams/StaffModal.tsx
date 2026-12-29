@@ -46,7 +46,7 @@ export function StaffModal({ person, expenses, onClose, onSaved }: Props) {
   }
 
   return (
-    <Modal title="แก้ไขรายชื่อ" onClose={onClose}>
+    <Modal title="แก้ไขรายชื่อ" showClose onClose={onClose}>
       <form onSubmit={save}>
         <div className="max-h-[65dvh] space-y-4 overflow-y-auto p-6">
           <dl className="space-y-3 rounded-lg border border-line p-4">
@@ -77,8 +77,8 @@ export function StaffModal({ person, expenses, onClose, onSaved }: Props) {
             )}
           </RowList>
         </div>
-        <footer className="flex justify-between border-t border-line px-6 py-4">
-          <Button variant="secondary" onClick={onClose}>ยกเลิก</Button>
+        <footer className="flex justify-end border-t border-line px-6 py-4">
+          {/* <Button variant="secondary" onClick={onClose}>ยกเลิก</Button> */}
           <Button type="submit" disabled={busy}>บันทึก</Button>
         </footer>
       </form>

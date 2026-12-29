@@ -41,7 +41,7 @@ export function CrewModal({ title, crew, amount, technicians, onClose, onSave }:
   }
 
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal title={title} showClose onClose={onClose}>
       <form onSubmit={submit} className="text-left">
         <div className="max-h-[65dvh] space-y-4 overflow-y-auto p-6">
           <TextField label="ยอดคอมฯ (บาท)" type="number" min={0} step="0.01" value={text}
@@ -63,8 +63,8 @@ export function CrewModal({ title, crew, amount, technicians, onClose, onSave }:
             ))}
           </ul>
         </div>
-        <footer className="flex justify-between border-t border-line px-6 py-4">
-          <Button variant="secondary" onClick={onClose}>ยกเลิก</Button>
+        <footer className="flex justify-end border-t border-line px-6 py-4">
+          {/* <Button variant="secondary" onClick={onClose}>ยกเลิก</Button> */}
           <Button type="submit" disabled={busy}>บันทึก</Button>
         </footer>
       </form>

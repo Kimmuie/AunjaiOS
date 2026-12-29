@@ -119,7 +119,7 @@ function CategoryModal({ category, items, onClose, onChanged }: ModalProps) {
   }
 
   return (
-    <Modal title={category ? `แก้ไขหมวดหมู่` : "สร้างหมวดหมู่"} onClose={onClose}>
+    <Modal title={category ? `แก้ไขหมวดหมู่` : "สร้างหมวดหมู่"} showClose onClose={onClose}>
       <form onSubmit={save}>
         <div className={`space-y-4 p-6 pb-8 ${rows.length > 3 ? "max-h-[70dvh] overflow-y-auto" : ""}`}>
           <TextField label="ชื่อหมวดหมู่" required maxLength={100} value={name} disabled={isLocked}
@@ -138,7 +138,7 @@ function CategoryModal({ category, items, onClose, onChanged }: ModalProps) {
         </div>
         <footer className="flex justify-between border-t border-line px-6 py-4">
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={onClose}>ยกเลิก</Button>
+            {/* <Button variant="secondary" onClick={onClose}>ยกเลิก</Button> */}
             {category && !isLocked && <Button variant="danger" disabled={busy} onClick={deactivate}>ปิดใช้งาน</Button>}
           </div>
           <Button type="submit" disabled={busy}>บันทึก</Button>

@@ -97,7 +97,7 @@ export function CustomerModal({ customer: c, nextCode, onClose, onSaved }: Props
 }
 
   return (
-    <Modal title={c ? "แก้ไขข้อมูลลูกค้า" : "สร้างข้อมูลลูกค้า"} subtitle={c ? `#${c.code}` : `#${nextCode} (Auto)`} onClose={onClose}>
+    <Modal title={c ? "แก้ไขข้อมูลลูกค้า" : "สร้างข้อมูลลูกค้า"} showClose subtitle={c ? `#${c.code}` : `#${nextCode} (Auto)`} onClose={onClose}>
       <form onSubmit={save}>
         <div className="max-h-[65dvh] space-y-4 overflow-y-auto p-6">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -143,7 +143,7 @@ export function CustomerModal({ customer: c, nextCode, onClose, onSaved }: Props
         </div>
         <footer className="flex justify-between border-t border-line px-6 py-4">
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={onClose}>ยกเลิก</Button>
+            {/* <Button variant="secondary" onClick={onClose}>ยกเลิก</Button> */}
             {c && <Button variant="danger" disabled={busy} onClick={deactivate}>ปิดใช้งาน</Button>}
           </div>
           <Button type="submit" disabled={busy}>บันทึก</Button>

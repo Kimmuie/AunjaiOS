@@ -77,7 +77,7 @@ export function PromotionModal({ promotion, onClose, onSaved }: Props) {
   const title = promotion ? "แก้ไขโปรโมชั่น" : "สร้างโปรโมชั่นใหม่";
 
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal title={title} showClose onClose={onClose}>
       <form onSubmit={submit}>
         <div className="max-h-[70dvh] space-y-4 overflow-y-auto p-6">
           <SectionTitle icon={SquareText}>รายละเอียดโปรโมชั่น</SectionTitle>
@@ -114,7 +114,7 @@ export function PromotionModal({ promotion, onClose, onSaved }: Props) {
 
         <footer className="flex justify-between gap-3 border-t border-line px-6 py-4">
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={onClose}>ยกเลิก</Button>
+            {/* <Button variant="secondary" onClick={onClose}>ยกเลิก</Button> */}
             {promotion && (
               <Button variant={promotion.isActive ? "danger" : "secondary"} disabled={busy} onClick={() => setActive(!promotion.isActive)}>
                 {promotion.isActive ? "ปิดใช้งาน" : "เปิดใช้งาน"}

@@ -135,16 +135,18 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
     return { customerId: made.current.customerId, placeId: made.current.placeId! };
   }
 
-  function catalogPrice(i: Item) {
+ function serviceOf(i: Item) {
     const btu = i.btu ? Number(i.btu) : null;
-    const service = services.find((s) => s.isActive && s.acType === i.acType &&
+    return services.find((s) => s.isActive && s.acType === i.acType &&
       (s.btuMin === null || (btu !== null && btu >= s.btuMin)) && (s.btuMax === null || (btu !== null && btu <= s.btuMax)));
-    return service?.tiers.find((t) => t.tierType === i.kind)?.price || null;
   }
-  // Ask for a price when the type has none of its own, or the catalog has none for this size.
-  const needsPrice = (i: Item) => ownPrice.includes(i.kind) || ((i.btu !== "" || i.acType === "FourWay") && catalogPrice(i) === null);
+  const catalogPrice = (i: Item) => serviceOf(i)?.tiers.find((t) => t.tierType === i.kind)?.price || null;
   // A saved row keeps its old price until its type or size changes (the server does the same).
   const savedPrice = (i: Item) => (i.saved && i.saved.kind === i.kind && i.saved.acType === i.acType && i.saved.btu === i.btu ? i.saved.price : null);
+  // A size that is not in the settings is a typing mistake, not a reason to type a price.
+  const badSize = (i: Item) => !ownPrice.includes(i.kind) && i.btu !== "" && services.length > 0 && savedPrice(i) === null && !serviceOf(i);
+  // Ask for a price when the type has none of its own, or the settings have this size but no price for it.
+  const needsPrice = (i: Item) => ownPrice.includes(i.kind) || (!badSize(i) && (i.btu !== "" || i.acType === "FourWay") && catalogPrice(i) === null);
   const priceOf = (i: Item) => (needsPrice(i) ? Number(i.price) : (savedPrice(i) ?? catalogPrice(i) ?? 0));
 
   const lines = [
@@ -188,6 +190,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
     const finalize = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") !== "draft";
     if (finalize && !when.timeSlot.trim()) return toast("กรุณากรอกช่วงเวลาเข้าบริการ");
     if (!when.date) return toast("กรุณาเลือกวันที่นัดหมาย");
+    if (items.some(badSize)) return toast("ขนาด BTU ไม่ถูกต้อง กรุณาตรวจสอบรายการงานบริการ");
     if (finalize && items.length === 0) return toast("กรุณาเพิ่มรายการงานบริการ");
     if (finalize && !when.teamId) return toast("กรุณาเลือกทีมช่าง");
     // The server refuses to complete a job that has an unpriced item, so say it before anything is saved.
@@ -283,7 +286,8 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
             {(row, update) => {
               const field = (key: "btu" | "qty" | "brand" | "model" | "price" | "note", label: string, number = false, required = false) => (
                 <TextField label={label} type={number ? "number" : "text"} min={number ? (key === "price" ? 0 : 1) : undefined}
-                  required={required} value={row[key]} onChange={(e) => update({ [key]: e.target.value })} />
+                  required={required} error={key === "btu" && badSize(row) ? "ไม่มีขนาด BTU นี้ในการตั้งค่า" : undefined}
+                  value={row[key]} onChange={(e) => update({ [key]: e.target.value })} />
               );
               const four = row.kind === "Repair" || row.kind === "BuyBack";
               return (
@@ -361,7 +365,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
         </div>
         <footer className="flex flex-wrap justify-between gap-2 border-t border-line px-6 py-4">
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={close}>ยกเลิก</Button>
+            {/* <Button variant="secondary" onClick={close}>ยกเลิก</Button> */}
             {job && <Button variant="danger" disabled={busy} onClick={deactivate}>ปิดใช้งาน</Button>}
           </div>
           <div className="flex gap-2">
