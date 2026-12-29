@@ -18,8 +18,23 @@ export async function login(email: string, password: string) {
 export const register = (body: { nickname: string; fullName: string; email: string; phone: string; password: string }) =>
   api("/auth/register", json(body));
 
-/** Signed-in request. If it fails, renews the token once and tries again. */
+let renewing: Promise<Tokens> | null = null;
+
+/** One renewal at a time: requests that expire together share it, or the server would reject the second one. */
+const renew = (refreshToken: string) =>
+  (renewing ??= api<Tokens>("/auth/refresh", json({ refreshToken }))
+    .then((next) => { save(next); return next; })
+    .finally(() => { renewing = null; }));
+
+/** Signed-in request. After a change it tells the sidebar to check its red dots again. */
 export async function authed<T>(path: string, options?: RequestInit): Promise<T> {
+  const result = await send<T>(path, options);
+  if (options?.method && options.method !== "GET") window.dispatchEvent(new Event("data-changed"));
+  return result;
+}
+
+/** If the request fails, renews the token once and tries again. */
+async function send<T>(path: string, options?: RequestInit): Promise<T> {
   const tokens = read();
   if (!tokens) throw new Error("กรุณาเข้าสู่ระบบ");
   try {
@@ -28,8 +43,7 @@ export async function authed<T>(path: string, options?: RequestInit): Promise<T>
     // Only an expired access token is worth renewing.
     const expiry = JSON.parse(atob(tokens.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp;
     if (expiry * 1000 > Date.now()) throw error;
-    const next = await api<Tokens>("/auth/refresh", json({ refreshToken: tokens.refreshToken }));
-    save(next);
+    const next = await renew(tokens.refreshToken);
     return api<T>(path, options, next.accessToken);
   }
 }

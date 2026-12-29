@@ -36,10 +36,7 @@ export default function CommissionsPage() {
     return () => { current = false; };
   }, [date, version]);
 
-  const reload = () => {
-    setVersion((v) => v + 1);
-    window.dispatchEvent(new Event("commissions-updated")); // the sidebar dot checks again
-  };
+  const reload = () => setVersion((v) => v + 1);
   const shown = data?.date === date ? data : null;
 
   return (

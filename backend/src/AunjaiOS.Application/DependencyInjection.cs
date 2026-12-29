@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddScoped<ILedgerSettingsService, LedgerSettingsService>();
         services.AddScoped<IJobService, JobService>();
+        services.AddScoped<IJobAlertService, JobAlertService>();
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<IMonthlyExpenseService, MonthlyExpenseService>();
         services.AddScoped<ICommissionService, CommissionService>();

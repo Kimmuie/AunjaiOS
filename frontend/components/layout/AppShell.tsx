@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronRight, Menu, User as UserIcon, ListSortAscending } from "lucide-react";
-import Image from "next/image";
+import { ChevronRight, Menu, User as UserIcon, ListSortAscending, PanelLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,13 +14,24 @@ import { today } from "@/components/jobs/types";
 // Phones have no user card, so office roles get this as a normal menu item.
 const profileItem = { href: "/profile", label: "จัดการโปรไฟล์", icon: UserIcon };
 
+const SEEN_EDITS = "aunjai.seenEdits"; // leader edits this browser has already shown
+const COLLAPSED = "aunjai.sidebar";
+
+/** localStorage can be blocked, and does not exist while the server renders. */
+const stored = (key: string) => {
+  try { return localStorage.getItem(key); } catch { return null; }
+};
+const store = (key: string, value: string) => {
+  try { localStorage.setItem(key, value); } catch { /* only a convenience */ }
+};
+
 /** Signed-in frame: drop-down menu on phones, sidebar on desktop. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<User>();
-  const [hasProblem, setHasProblem] = useState(false);
-  const [hasUnpaid, setHasUnpaid] = useState(false);
+  const [dots, setDots] = useState<Record<string, boolean>>({}); // menu href -> show a red dot
+  const [collapsed, setCollapsed] = useState(() => stored(COLLAPSED) === "1"); // desktop: icons only
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -31,22 +41,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return () => window.removeEventListener("user-updated", load);
 }, [router]);
 
-  // Red dot on the jobs menu when the office has a job marked as a problem.
+  // Red dots: checked on every page change, after saving anything, and once a minute.
   useEffect(() => {
     if (!user || user.role === "Technician") return;
-    authed<{ totalCount: number }>("/jobs?status=Problem").then((r) => setHasProblem(r.totalCount > 0), () => {});
-  }, [user, pathname]);
+    const show = (href: string, on: boolean) => setDots((d) => ({ ...d, [href]: on }));
+    const ignore = () => {}; // a failed check keeps the last answer
 
+    function check() {
+      // Service: a problem today, or a leader's edit not seen yet. Opening the page counts as seeing it.
+      authed<{ hasProblem: boolean; edits: string[] }>(`/jobs/alerts?date=${today()}`).then((r) => {
+        if (pathname === "/jobs") store(SEEN_EDITS, JSON.stringify(r.edits));
+        const seen: string[] = JSON.parse(stored(SEEN_EDITS) ?? "[]");
+        show("/jobs", r.hasProblem || (pathname !== "/jobs" && r.edits.some((key) => !seen.includes(key))));
+      }, ignore);
+      // Teams: somebody is waiting to be checked (รอตรวจสอบ).
+      authed<{ totalCount: number }>("/users?role=Awaiting&pageSize=1").then((r) => show("/teams", r.totalCount > 0), ignore);
+      // Commission: something from today is waiting for อนุมัติ.
+      authed<CommissionDay>(`/commissions/${today()}`).then(
+        (d) => show("/commissions", [...d.expenses, ...d.teams].some((card) => !card.approved)), ignore);
+    }
 
-  // Red dot on the commission menu while something from today is waiting for อนุมัติ.
-  useEffect(() => {
-    if (!user || user.role === "Technician") return;
-    const check = () => authed<CommissionDay>(`/commissions/${today()}`).then(
-      (d) => setHasUnpaid([...d.expenses, ...d.teams].some((card) => !card.approved)), () => {});
+    let timer: ReturnType<typeof setTimeout>;
+    const soon = () => { clearTimeout(timer); timer = setTimeout(check, 300); }; // one check for a burst of saves
     check();
-    window.addEventListener("commissions-updated", check); // sent by the commission page
-    return () => window.removeEventListener("commissions-updated", check);
+    const every = setInterval(check, 60_000);
+    window.addEventListener("data-changed", soon); // sent by authed() after a save
+    return () => {
+      clearTimeout(timer);
+      clearInterval(every);
+      window.removeEventListener("data-changed", soon);
+    };
   }, [user, pathname]);
+
+  const toggleSidebar = () => {
+    store(COLLAPSED, collapsed ? "0" : "1");
+    setCollapsed(!collapsed);
+  };
 
   if (!user) return (
     <>
@@ -60,15 +90,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // technicianNav already contains the profile item.
   const phoneNav = user.role === "Technician" ? nav : [...nav, profileItem];
 
-  const renderLinks = (items: typeof nav) =>
+  // compact = icons only; the name moves into a tooltip and the dot sits on the icon.
+  const renderLinks = (items: typeof nav, compact = false) =>
     items.map(({ href, label, icon: Icon }) => (
       <Link key={href} href={href} onClick={() => setOpen(false)}
-        className={cn("flex items-center gap-3 rounded-lg px-4 py-3 transition",
+        title={compact ? label : undefined} aria-label={compact ? label : undefined}
+        className={cn("relative flex items-center gap-3 rounded-lg py-3 transition", compact ? "justify-center" : "px-4",
           pathname === href ? "bg-yellow font-semibold text-navy" : "bg-soft text-navy md:bg-transparent md:text-white md:hover:bg-navy-light")}>
         <Icon size={20} className="shrink-0" />
-        <span className="flex-1">{label}</span>
-        {href === "/jobs" && hasProblem && <span role="img" aria-label="มีงานที่มีปัญหา" className="size-3 rounded-full bg-red" />}
-        {href === "/commissions" && hasUnpaid && <span role="img" aria-label="มีรายการรออนุมัติ" className="size-3 rounded-full bg-red" />}
+        {!compact && <span className="flex-1 whitespace-nowrap">{label}</span>}
+        {dots[href] && <span role="img" aria-label="มีรายการใหม่" className={cn("size-3 rounded-full bg-red", compact && "absolute top-1.5 right-2")} />}
         <ChevronRight size={18} className="md:hidden" />
       </Link>
     ));
@@ -92,13 +123,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </>
         )}
       </header>
-      <aside className="sticky top-0 z-10 hidden h-dvh w-72 shrink-0 flex-col gap-4 bg-navy p-3 shadow-[6px_0_16px_rgba(0,0,0,0.18)] md:flex">
-        <div className="flex items-center gap-3 px-2 py-3">
-          <Image src="/logo.png" alt="" width={64} height={64} className="rounded-full" />
-          <p className="text-2xl font-days-one text-yellow">AUNJAI OS</p>
+      <aside className={cn("sticky top-0 z-10 hidden h-dvh shrink-0 flex-col gap-4 bg-navy p-3 shadow-[6px_0_16px_rgba(0,0,0,0.18)] transition-[width] duration-200 md:flex",
+        collapsed ? "w-18" : "w-72")}>
+        <div className={cn("flex items-center gap-3 py-3 px-1", collapsed && "justify-center")}>
+          <button type="button" onClick={toggleSidebar} aria-expanded={!collapsed}
+            aria-label={collapsed ? "เปิดแถบเมนู" : "ปิดแถบเมนู"} title={collapsed ? "เปิดแถบเมนู" : "ปิดแถบเมนู"}
+            className="cursor-pointer rounded-lg p-2 text-yellow hover:bg-navy-light">
+            <PanelLeft className="text-white" size={24} />
+          </button>
+          {!collapsed && <p className="text-2xl font-days-one whitespace-nowrap text-yellow">AUNJAI OS</p>}
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto">{renderLinks(nav)}</nav>
-        {user.role !== "Technician" && <UserCard user={user} />}
+        <nav className="flex-1 space-y-1 overflow-x-hidden overflow-y-auto">{renderLinks(nav, collapsed)}</nav>
+        {user.role !== "Technician" && <UserCard user={user} compact={collapsed} />}
       </aside>
       <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
     </div>

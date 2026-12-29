@@ -10,17 +10,18 @@ const roleLabel: Record<string, string> = {
 };
 
 /** Bottom of the menu: who is signed in. Opens the profile page. */
-export function UserCard({ user, onClick }: { user: User; onClick?: () => void }) {
+export function UserCard({ user, onClick, compact }: { user: User; onClick?: () => void; compact?: boolean }) {
   return (
-    <Link href="/profile" onClick={onClick} className="hidden md:flex items-center gap-3 rounded-lg hover:bg-navy-light px-3 py-1 text-white transition ">
+    <Link href="/profile" onClick={onClick} title={compact ? user.fullName : undefined} aria-label={compact ? user.fullName : undefined}
+      className={`hidden md:flex items-center gap-3 rounded-lg hover:bg-navy-light py-1 text-white transition ${compact ? "justify-center" : "px-3"}`}>
       <span className="flex size-8 overflow-hidden rounded-sm " >
         {/* <UserIcon size={20} /> */}
         <Avatar key={user.avatarUrl} src={user.avatarUrl} />
       </span>
-      <span className="min-w-0 gap-0 flex flex-col">
+      {!compact && <span className="min-w-0 gap-0 flex flex-col">
         <span className="block truncate">{user.fullName}</span>
         <span className="block truncate text-xs text-yellow">{roleLabel[user.role] ?? user.role}</span>
-      </span>
+      </span>}
     </Link>
   );
 }
