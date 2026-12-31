@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/Card";
+import { TableDictionary } from "lucide-react";
 
 type Props = {
   title: string;
@@ -12,7 +13,7 @@ export function TitledTable({ title, headers, rows, footer }: Props) {
   const cell = "px-6 py-3 text-right first:text-left";
   return (
     <Card className="overflow-hidden p-0">
-      <h2 className="px-6 py-4 font-bold">{title}</h2>
+      <h2 className="px-6 py-4 font-bold flex items-center gap-3 "><TableDictionary size={18}/>{title}</h2>
       <div className="overflow-x-auto">
         <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-navy text-white">

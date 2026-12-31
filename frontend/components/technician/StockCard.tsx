@@ -44,7 +44,7 @@ export function StockCard({ team, onSaved, onEditing }: { team: MyTeam; onSaved:
   }
 
   return (
-    <Card className="rounded-2xl p-0">
+    <Card className="rounded-lg p-0">
       <div className="flex items-start justify-between gap-3 border-b border-line p-5">
         <div className="min-w-0">
           <h2 className="font-bold">สต็อกและอุปกรณ์</h2>

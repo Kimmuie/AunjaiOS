@@ -13,7 +13,7 @@ export function TeamCard({ team }: { team: MyTeam }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-white">
+    <section className="overflow-hidden rounded-lg border border-line bg-white">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
         className="flex w-full cursor-pointer items-center gap-3 bg-navy p-5 text-left text-white">
         <span className="min-w-0 flex-1">
@@ -27,7 +27,7 @@ export function TeamCard({ team }: { team: MyTeam }) {
       {open && (
         <ul className="divide-y divide-line">
           {team.members.map((m) => (
-            <li key={m.userId} className="flex items-center gap-3 px-5 py-3">
+            <li key={m.userId} className="flex items-center gap-3 px-3 py-3">
               <span className="size-12 shrink-0 overflow-hidden rounded-full bg-soft"><Avatar src={m.avatarUrl} /></span>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 font-semibold">

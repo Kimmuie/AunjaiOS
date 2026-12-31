@@ -61,7 +61,7 @@ export default function TechnicianTeamPage() {
           </div>
         )}
 
-        <div className={editing ? "hidden" : "space-y-4"}>
+        {/* <div className={editing ? "hidden" : "space-y-4"}>
           <Link href="/technician/team/sop" className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4 hover:bg-soft">
             <ClipboardCheck size={22} className="mx-2"/>
             <span className="flex-1">
@@ -70,7 +70,7 @@ export default function TechnicianTeamPage() {
             </span>
             <ChevronRight size={20} className="shrink-0 text-muted" />
           </Link>
-        </div>
+        </div> */}
       </div>
 
       {data.ownerPhone && !editing && <p className="mt-auto pt-4 text-center text-xs text-muted">เบอร์ติดต่อเจ้าของร้าน {data.ownerPhone}</p>}

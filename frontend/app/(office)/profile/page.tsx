@@ -66,22 +66,21 @@ export default function ProfilePage() {
     <h1 className="mb-4 text-2xl font-bold hidden md:block">จัดการโปรไฟล์</h1>
     <form onSubmit={(e) => { e.preventDefault(); save(); }} className="mx-auto max-w-xl space-y-4">
       <div className="relative mx-auto size-28 cursor-pointer">
-        <label className="block size-full cursor-pointer">
+        <label className="relative mx-auto block size-28 cursor-pointer">
           <div className="size-full overflow-hidden rounded-full bg-soft">
             <Avatar key={user.avatarUrl} src={user.avatarUrl} />
           </div>
-
+          <span className="absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full border-2 border-page bg-yellow text-navy shadow hover:bg-yellow-hover">
+            <Plus size={18} strokeWidth={2.5} />
+          </span>
           <input
             type="file"
             accept="image/jpeg,image/png"
+            aria-label="เปลี่ยนรูปโปรไฟล์"
             className="sr-only"
-            onChange={(e) => pickPhoto(e.target.files?.[0])}
+            onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }}
           />
         </label>
-
-        <span className="pointer-events-none absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full border-2 border-page bg-yellow text-navy shadow">
-          <Plus size={18} strokeWidth={2.5} />
-        </span>
       </div>
       <Card className="space-y-4">
         {user.role !== "Owner" && (
@@ -102,7 +101,7 @@ export default function ProfilePage() {
       (
         <p role="status" className="px-4 py-3 text-sm font-semibold text-center">{message}</p>
       ):(
-        <Button type="submit" variant="dark" className="w-full py-3">บันทึกการเปลี่ยนแปลง</Button>
+        <Button type="submit" variant="primary" className="w-full py-3">บันทึกการเปลี่ยนแปลง</Button>
       )}
       <Button variant="danger" className="w-full py-3" onClick={handleLogout}>
         ออกจากระบบ
