@@ -11,7 +11,7 @@ export const gearStatus = {
   Ready: { label: "พร้อม", color: "bg-green-soft text-green-text border-green" },
   Low: { label: "น้อย", color: "bg-yellow-soft text-yellow-text border-yellow" },
   Out: { label: "หมด", color: "bg-red-soft text-red-text border-red" },
-  None: { label: "ไม่มี", color: "bg-soft text-muted border-line" },
+  None: { label: "ไม่มี", color: "bg-white text-muted border-white" },
 };
 export const roles: Record<string, { label: string; color: string }> = {
   Cancelled: { label: "ยกเลิก", color: gearStatus.Out.color },

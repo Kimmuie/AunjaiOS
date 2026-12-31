@@ -1,4 +1,4 @@
-import { BadgeDollarSign, ClipboardList, Contact, HardHat, LayoutDashboard, Medal, User, Users, Wallet, Wrench } from "lucide-react";
+import { BadgeDollarSign, ClipboardList, Contact, HardHat, LayoutDashboard, Medal, User, Wallet, Wrench } from "lucide-react";
 
 export const officeNav = [
   { href: "/jobs", label: "จัดการงานบริการ", icon: Wrench },
@@ -13,6 +13,6 @@ export const officeNav = [
 
 export const technicianNav = [
   { href: "/technician/jobs", label: "รายการงานบริการ", icon: Wrench },
-  { href: "/technician/team", label: "จัดการทีมช่าง", icon: Users },
+  { href: "/technician/team", label: "จัดการทีมช่าง", icon: HardHat },
   { href: "/profile", label: "จัดการโปรไฟล์", icon: User },
 ];

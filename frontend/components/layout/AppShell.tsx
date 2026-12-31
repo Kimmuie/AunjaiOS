@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Menu, User as UserIcon, ListSortAscending, PanelLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight, Menu, User as UserIcon, ListSortAscending, PanelLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +15,9 @@ import { isNewlyExpired, type Promotion } from "@/components/promotions/types";
 // Phones have no user card, so office roles get this as a normal menu item.
 const profileItem = { href: "/profile", label: "จัดการโปรไฟล์", icon: UserIcon };
 
+const subPages: Record<string, { title: string; subtitle: string; back: string }> = {
+  "/technician/team/sop": { title: "Aunjai Tech", subtitle: "มาตรฐานงานบริการ", back: "/technician/team" },
+};
 const SEEN_EDITS = "aunjai.seenEdits"; // leader edits this browser has already shown
 const COLLAPSED = "aunjai.sidebar";
 
@@ -88,7 +91,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   const nav = user.role === "Technician" ? technicianNav : officeNav;
-  const title = nav.find((n) => n.href === pathname)?.label ?? "จัดการโปรไฟล์";
+  const title = nav.find((n) => pathname.startsWith(n.href))?.label ?? "จัดการโปรไฟล์";
+  const page = subPages[pathname];
   // technicianNav already contains the profile item.
   const phoneNav = user.role === "Technician" ? nav : [...nav, profileItem];
 
@@ -109,9 +113,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh md:flex">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-page px-5 py-3 md:hidden">
-        <div>
-          <p className="text-lg font-bold">Aunjai Tech</p>
-          <p className="text-xs text-muted">{title}</p>
+                <div className="flex min-w-0 items-center gap-3">
+          {page && <Link href={page.back} aria-label="กลับ" onClick={() => setOpen(false)} className="-ml-2 p-2"><ArrowLeft /></Link>}
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold">{page?.title ?? "Aunjai Tech"}</p>
+            <p className="text-xs text-muted">{page?.subtitle ?? title}</p>
+          </div>
         </div>
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="เมนู">
           {open ? <ListSortAscending className="rotate-180" /> : <Menu />}
