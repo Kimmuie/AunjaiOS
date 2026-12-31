@@ -4,6 +4,7 @@ import type { RowAction } from "@/components/ui/RowActions";
 export type JobStatus = "Pending" | "InProgress" | "Completed" | "Problem";
 export type Job = {
   id: string; jobNumber: string | null; customerName: string; customerPhone: string; lineId: string | null; facebook: string | null; placeName: string | null;
+  googleMapsUrl: string | null;
   scheduledDate: string; timeSlot: string | null; status: JobStatus; draftStatus: "Draft" | "Finalized";
   totalAmount: number; teamName: string | null;
   items: { itemType: string; acType: string | null; btu: number | null; qty: number }[];

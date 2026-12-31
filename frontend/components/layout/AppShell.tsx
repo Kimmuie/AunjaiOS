@@ -17,6 +17,7 @@ const profileItem = { href: "/profile", label: "จัดการโปรไ�
 
 const subPages: Record<string, { title: string; subtitle: string; back: string }> = {
   "/technician/team/sop": { title: "Aunjai Tech", subtitle: "มาตรฐานงานบริการ", back: "/technician/team" },
+  "/technician/jobs/calendar": { title: "Aunjai Tech", subtitle: "ปฏิทินงาน", back: "/technician/jobs" },
 };
 const SEEN_EDITS = "aunjai.seenEdits"; // leader edits this browser has already shown
 const COLLAPSED = "aunjai.sidebar";
@@ -113,7 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh md:flex">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-page px-5 py-3 md:hidden">
-                <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           {page && <Link href={page.back} aria-label="กลับ" onClick={() => setOpen(false)} className="-ml-2 p-2"><ArrowLeft /></Link>}
           <div className="min-w-0">
             <p className="truncate text-lg font-bold">{page?.title ?? "Aunjai Tech"}</p>

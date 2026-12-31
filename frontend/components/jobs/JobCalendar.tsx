@@ -1,15 +1,14 @@
 "use client";
 
-import { ChevronDown, ChevronLeft, ChevronRight, MapPin, Phone } from "lucide-react";
+import { MapPin, Phone } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { RowActions, type RowAction } from "@/components/ui/RowActions";
-import { baht, states, stateOf, summary, thaiDate, today, type Job } from "./types";
+import { baht, states, stateOf, summary, thaiDate, type Job } from "./types";
+import { MonthCalendar } from "./MonthCalendar";
 import { EditedBadge } from "./EditedBadge";
 
-const key = (d: Date) => d.toLocaleDateString("sv-SE"); // yyyy-mm-dd in local time
-const weekDays = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"];
 const step = 5; // cards shown at first, and added by each "show more"
 
 type Props = {
@@ -23,47 +22,12 @@ type Props = {
 export function JobCalendar({ jobs, day, onDayChange, compare, actions }: Props) {
   const [more, setMore] = useState({ day, count: step });
   const shown = more.day === day ? more.count : step; // another date starts from the top again
-  const [month, setMonth] = useState(() => new Date(`${day.slice(0, 7)}-01T00:00`)); // opens on the selected month
-  const offset = (month.getDay() + 6) % 7; // weeks start on Monday
-  const weeks = Math.ceil((offset + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7);
-  const dates = Array.from({ length: weeks * 7 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i - offset + 1));
-  const move = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
   const chosen = jobs.filter((j) => j.scheduledDate === day).sort(compare);
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_24rem]">
-      <Card className="self-start overflow-x-auto p-0!">
-        <div className="flex items-center justify-center gap-4 py-3">
-          <Button variant="secondary" className="p-2!" aria-label="เดือนก่อน" onClick={() => move(-1)}><ChevronLeft size={16} /></Button>
-          <h2 className="min-w-48 text-center text-xl font-bold">{month.toLocaleDateString("th-TH", { month: "long", year: "numeric" })}</h2>
-          <Button variant="secondary" className="p-2!" aria-label="เดือนถัดไป" onClick={() => move(1)}><ChevronRight size={16} /></Button>
-        </div>
-        <div className="grid min-w-160 grid-cols-7 text-xs">
-          {weekDays.map((d) => <b key={d} className="bg-navy py-2 text-center text-white">{d}</b>)}
-          {dates.map((d) => {
-            const list = jobs.filter((j) => j.scheduledDate === key(d));
-            const inMonth = d.getMonth() === month.getMonth();
-            const selected = key(d) === day;
-            return (
-              <button key={key(d)} type="button" onClick={() => onDayChange(key(d))} aria-pressed={selected}
-                className={`flex min-h-30 cursor-pointer flex-col justify-between gap-1 border p-2 text-left ${selected ? "border-yellow bg-yellow-soft" : inMonth ? "border-line" : "border-line bg-soft text-muted"}`}>
-                <span className="flex w-full items-center justify-between">
-                  {inMonth ? <b className={`rounded px-2 py-0.5 ${selected ? "bg-yellow text-navy" : list.length ? "bg-soft" : "bg-red-soft text-red-text"}`}>{list.length} งาน</b> : <span />}
-                  {/* selected = yellow circle, today = navy circle */}
-                  <span className={`flex size-6 items-center justify-center rounded-full ${selected ? "bg-yellow font-bold text-navy" : key(d) === today() ? "bg-navy text-white" : ""}`}>{d.getDate()}</span>
-                </span>
-                <span>
-                  {Object.entries(states).map(([state, s]) => {
-                    const count = list.filter((j) => stateOf(j) === state).length;
-                    // The full word for "in progress" does not fit in a day box.
-                    const label = state === "InProgress" ? "ดำเนินการ" : s.label;
-                    return count > 0 && <span key={state} className={`block whitespace-nowrap ${s.text}`}>{label} {count}</span>;
-                  })}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      <Card className="self-start overflow-hidden p-0!">
+        <MonthCalendar jobs={jobs} day={day} onSelect={onDayChange} />
       </Card>
 
       {/* On wide screens the panel is taken out of the flow, so the calendar alone sets the row height. */}

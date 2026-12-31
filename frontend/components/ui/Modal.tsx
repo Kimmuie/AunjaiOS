@@ -20,7 +20,7 @@ export function Modal({ title, subtitle, badge, showClose, onClose, children }: 
   return (
     <dialog ref={ref} onCancel={onClose}
       // Every popup has the same height. "open:flex", because plain "flex" would show a closed dialog.
-      className="m-auto h-[90dvh] w-[calc(100%-2rem)] max-w-4xl flex-col overflow-hidden rounded-xl bg-white text-navy open:flex backdrop:bg-navy/60 backdrop:backdrop-blur-sm">
+      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl flex-col overflow-hidden rounded-xl bg-white text-navy open:flex backdrop:bg-navy/60 backdrop:backdrop-blur-sm">
       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
         <div>
           <h2 className="flex flex-wrap items-center gap-3 text-xl font-bold">{title}{badge}</h2>
