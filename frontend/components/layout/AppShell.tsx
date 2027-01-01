@@ -8,6 +8,7 @@ import { UserCard } from "@/components/layout/UserCard";
 import { cn } from "@/lib/cn";
 import { officeNav, technicianNav } from "@/lib/nav";
 import { authed, type User } from "@/lib/session";
+import { usePageHeader } from "@/lib/pageHeader";
 import type { CommissionDay } from "@/components/commissions/types";
 import { today } from "@/components/jobs/types";
 import { isNewlyExpired, type Promotion } from "@/components/promotions/types";
@@ -17,7 +18,7 @@ const profileItem = { href: "/profile", label: "จัดการโปรไ�
 
 const subPages: Record<string, { title: string; subtitle: string; back: string }> = {
   "/technician/team/sop": { title: "Aunjai Tech", subtitle: "มาตรฐานงานบริการ", back: "/technician/team" },
-  "/technician/jobs/calendar": { title: "Aunjai Tech", subtitle: "ปฏิทินงาน", back: "/technician/jobs" },
+  "/technician/jobs/calendar": { title: "Calendar View", subtitle: "ปฏิทินงาน", back: "/technician/jobs" },
 };
 const SEEN_EDITS = "aunjai.seenEdits"; // leader edits this browser has already shown
 const COLLAPSED = "aunjai.sidebar";
@@ -38,6 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [dots, setDots] = useState<Record<string, boolean>>({}); // menu href -> show a red dot
   const [collapsed, setCollapsed] = useState(() => stored(COLLAPSED) === "1"); // desktop: icons only
   const [open, setOpen] = useState(false);
+  const header = usePageHeader(); // set by pages whose title depends on their data
 
   useEffect(() => {
   const load = () => authed<User>("/auth/me").then(setUser, () => router.replace("/login"));
@@ -93,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const nav = user.role === "Technician" ? technicianNav : officeNav;
   const title = nav.find((n) => pathname.startsWith(n.href))?.label ?? "จัดการโปรไฟล์";
-  const page = subPages[pathname];
+  const page = header ?? subPages[pathname];
   // technicianNav already contains the profile item.
   const phoneNav = user.role === "Technician" ? nav : [...nav, profileItem];
 

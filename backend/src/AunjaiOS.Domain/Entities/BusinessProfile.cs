@@ -17,4 +17,5 @@ public class BusinessProfile : BaseEntity
     public string? BankCode { get; set; }
     public string? AccountName { get; set; }
     public string? AccountNumber { get; set; }
+    public string? QrUrl { get; set; }   // payment QR picture, shown to technicians
 }

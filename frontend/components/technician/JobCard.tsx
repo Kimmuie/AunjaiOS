@@ -15,7 +15,8 @@ export function JobCard({ job: j, onView }: { job: Job; onView: () => void }) {
       <p className="mt-1 flex items-center gap-2 text-sm text-muted"><Banknote size={16} className="shrink-0" />{baht(j.totalAmount)}</p>
 
       <ul className="my-4 list-disc space-y-0.5 pl-5 text-sm font-semibold">
-        {summary(j).map((line, i) => <li key={i}>{line}</li>)}
+        {/* Deposits and discounts are not shown to technicians here. */}
+        {summary({ ...j, adjustments: j.adjustments.filter((a) => a.adjType === "ExtraCharge") }).map((line, i) => <li key={i}>{line}</li>)}
       </ul>
 
       <div className="mt-auto grid grid-cols-2 gap-3">

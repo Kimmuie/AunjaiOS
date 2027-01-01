@@ -15,8 +15,8 @@ export type Job = {
 };
 
 /** What a team leader changed on one row. "before" is what the office had. */
-export type ItemSnapshot = { itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null };
-export type CostSnapshot = { description: string; unitPrice: number; qty: number; note: string | null };
+export type ItemSnapshot = { itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null; unitPrice?: number | null };
+export type CostSnapshot = { description: string; unitPrice: number; qty: number; note: string | null; type?: Job["adjustments"][number]["adjType"] | null };
 export type JobChange = {
   id: string; kind: "Changed" | "Added" | "Removed";
   item: ItemSnapshot | null; itemBefore: ItemSnapshot | null;
@@ -27,6 +27,7 @@ export const itemTypes: Record<string, string> = {
   Normal: "ล้างแอร์ทั่วไป", Special: "ล้างแอร์พิเศษ", CoilHang: "แขวนคอยล์", MajorWash: "ตัดล้างใหญ่", Repair: "ซ่อมอาการเสีย",
   Install: "ติดตั้งแอร์", BuyInstall: "ซื้อแอร์พร้อมติดตั้ง", Uninstall: "ย้ายตำแหน่ง", BuyBack: "รับซื้อแอร์", Inspect: "ตรวจเช็คระบบ",
 };
+export const costTitles = { Deposit: "เก็บค่ามัดจำ", Discount: "ส่วนลด", ExtraCharge: "ค่าใช้จ่ายเพิ่มเติม" };
 export const acTypes: Record<string, string> = { Wall: "แอร์ติดผนัง", Ceiling: "แอร์แขวน", Concealed: "แอร์เปลือยฝังฝ้า", FourWay: "แอร์ 4 ทิศทาง" };
 export const statuses: Record<JobStatus, { label: string; color: string; text: string; edge: string }> = {
   Pending: { label: "รอเริ่มงาน", color: "bg-soft text-muted border-line", text: "text-muted", edge: "border-l-line" },
@@ -93,6 +94,7 @@ export type JobDetail = {
   placeId: string | null; placeName: string | null; googleMapsUrl: string | null; lat: number | null; lng: number | null;
   teamId: string | null; teamName: string | null; scheduledDate: string; timeSlot: string | null;
   status: JobStatus; draftStatus: Job["draftStatus"]; totalAmount: number; balanceDue: number;
+  canChangeStatus: boolean; canEditWork: boolean; // false for a technician who does not lead the team
   items: { id: string; itemType: string; acType: string | null; btu: number | null; qty: number; brand: string | null; model: string | null; note: string | null; unitPrice: number; lineTotal: number }[];
   adjustments: { id: string; adjType: Job["adjustments"][number]["adjType"]; description: string; unitPrice: number; qty: number; note: string | null }[];
   changes: JobChange[];

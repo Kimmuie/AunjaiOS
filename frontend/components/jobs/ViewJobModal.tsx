@@ -1,16 +1,16 @@
 "use client";
 
-import { Calendar, NotepadText, Receipt, CircleUserRound, Tag } from "lucide-react";
+import { Calendar, NotepadText, Receipt, CircleUserRound } from "lucide-react";
 import { coordinates, MapCard, typeLabel, type Customer } from "@/components/customers/shared";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
 import { RowList } from "@/components/ui/RowList";
 import { EditedBadge } from "./EditedBadge";
-import { acTypes, baht, describe, itemTypes, states, type JobChange, type JobDetail } from "./types";
+import { JobTotals } from "./JobTotals";
+import { acTypes, costTitles, itemTypes, states, type JobChange, type JobDetail } from "./types";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const typedPrice = ["Repair", "BuyInstall", "BuyBack"]; // types whose price was typed by hand, so it is shown per row
-const costTitles = { Deposit: "เก็บค่ามัดจำ", Discount: "ส่วนลด", ExtraCharge: "ค่าใช้จ่ายเพิ่มเติม" };
 
 /** Read-only view of one job. */
 export function ViewJobModal({ job, customer, onClose }: { job: JobDetail; customer?: Customer; onClose: () => void }) {
@@ -20,20 +20,6 @@ export function ViewJobModal({ job, customer, onClose }: { job: JobDetail; custo
   const pin = point ?? coordinates(url);
   const at = pin && `${pin.lat}, ${pin.lng}`;
   const [year, month, date] = job.scheduledDate.split("-");
-
-  // The server owns the total. Whatever it holds above the rows is the VAT.
-  const lines = [
-    ...job.items.map((i) => ({ key: i.id, label: describe(i), amount: (i.itemType === "BuyBack" ? -1 : 1) * i.lineTotal, unpriced: i.unitPrice === 0 })),
-    ...job.adjustments.filter((a) => a.adjType !== "Deposit").map((a) => ({ key: a.id, label: `[${costTitles[a.adjType]}] ${a.description}`,
-      amount: (a.adjType === "Discount" ? -1 : 1) * a.unitPrice * a.qty, unpriced: false })),
-  ];
-  // lines.push(...(job.promotions ?? []).map((p, i) => ({ key: `promo${i}`, label: `ส่วนลดโปรโมชั่น (${p.name})`, amount: -p.amount, unpriced: false })));
-  const promoLines = (job.promotions ?? []).map((p, i) => ({ key: `promo${i}`, label: `ส่วนลดโปรโมชั่น (${p.name})`, amount: -p.amount, unpriced: false }));
-  const vat = Math.round((job.totalAmount - [...lines, ...promoLines].reduce((sum, l) => sum + l.amount, 0)) * 100) / 100;
-  if (vat > 0) lines.push({ key: "vat", label: "ภาษีมูลค่าเพิ่ม (VAT 7%)", amount: vat, unpriced: false });
-  lines.push(...job.adjustments.filter((a) => a.adjType === "Deposit")
-    .map((a) => ({ key: a.id, label: `[${costTitles.Deposit}]`, amount: -a.unitPrice * a.qty, unpriced: false })));
-  lines.push(...promoLines);
 
   return (
     <Modal title="ดูรายละเอียดใบงานบริการ" subtitle={`#${job.jobNumber ?? "Draft"}`} showClose onClose={onClose}>
@@ -92,19 +78,7 @@ export function ViewJobModal({ job, customer, onClose }: { job: JobDetail; custo
         </Section>
 
         <Section icon={Receipt} title="สรุปประมาณการค่าบริการ">
-          <div className="space-y-2 border-t border-line pt-3 text-sm">
-            {lines.length === 0 && <Empty />}
-            {lines.map((l) => (
-              <p key={l.key} className={`flex justify-between gap-3 ${l.key.startsWith("promo") ? "font-bold text-green-text" : ""}`}>
-                <span className="flex min-w-0 items-center gap-1.5">{l.key.startsWith("promo") && <Tag size={14} className="shrink-0" />}<span className="truncate">{l.label}</span></span>
-                <span className="font-semibold">{l.unpriced ? "รอกำหนดราคา" : baht(l.amount)}</span>
-              </p>
-            ))}
-            <div className="flex items-center justify-between gap-3 border-t border-line pt-3 text-lg font-bold">
-              <p>ยอดรวมสุทธิโดยประมาณ<br />(Total Estimate)</p>
-              <p className="text-2xl">{baht(job.balanceDue)}</p>
-            </div>
-          </div>
+          <JobTotals job={job} />
         </Section>
       </div>
     </Modal>

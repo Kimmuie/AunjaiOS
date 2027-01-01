@@ -23,6 +23,10 @@ public class JobsController : ControllerBase
     public async Task<ActionResult<JobDetailDto>> Get(Guid id, CancellationToken ct) =>
         Ok(await _jobs.GetAsync(id, ct));
 
+    [HttpGet("price-list")]
+    public async Task<ActionResult<IReadOnlyList<PriceServiceDto>>> PriceList(CancellationToken ct) =>
+        Ok(await _jobs.PriceListAsync(ct));
+
     [HttpGet("next-number")]
     [Authorize(Policy = AuthPolicies.AdminOrOwner)]
     public async Task<ActionResult<NextJobNumberDto>> NextNumber([FromQuery] DateOnly date, CancellationToken ct) =>

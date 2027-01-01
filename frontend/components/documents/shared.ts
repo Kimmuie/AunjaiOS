@@ -21,6 +21,7 @@ export const noteColors: Record<NoteColor, { label: string; text: string; dot: s
 export type BusinessProfile = {
   customerType: CustomerType; name: string; address: string | null; taxId: string | null; phone: string | null; lineId: string | null;
   logoUrl: string | null; bankCode: string | null; accountName: string | null; accountNumber: string | null;
+  qrUrl: string | null;
 };
 
 // `color` is the bank's own brand colour, so it is not part of the app theme.

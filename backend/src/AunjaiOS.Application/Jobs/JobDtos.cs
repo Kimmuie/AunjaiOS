@@ -29,6 +29,9 @@ public record NextJobNumberDto(string JobNumber);
 
 public record SetJobStatusRequest(JobStatus Status);
 
+public record PriceTierDto(ServiceTierType TierType, decimal? Price);
+public record PriceServiceDto(AcType AcType, int? BtuMin, int? BtuMax, bool IsActive, IReadOnlyList<PriceTierDto> Tiers);
+
 public class JobQuery : PagedQuery
 {
     public DateOnly? Date { get; set; }       // the "นัดหมาย" filter

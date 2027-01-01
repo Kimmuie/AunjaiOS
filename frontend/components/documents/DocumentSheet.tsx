@@ -8,7 +8,7 @@ export const SHEET_WIDTH = 794; // A4 at 96 dpi: 794 x 1123 pixels
 
 const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-type Props = { kind: DocumentKind; job: JobDetail; customer: Customer; seller: BusinessProfile; notes: Note[] };
+type Props = { kind: DocumentKind; job: JobDetail; customer: Pick<Customer, "type" | "name" | "taxId" | "companyAddress" | "contactPhone">; seller: BusinessProfile; notes: Note[] };
 
 export function DocumentSheet({ kind, job, customer, seller, notes }: Props) {
   const company = customer.type === "Company";
@@ -78,7 +78,7 @@ export function DocumentSheet({ kind, job, customer, seller, notes }: Props) {
         <p>ลูกค้า (Customer): <b className="ml-2 text-navy">{customer.name}</b></p>
         {company && customer.taxId && <p>เลขประจำตัวผู้เสียภาษี: {customer.taxId}</p>}
         {companyAddress && <p>ที่อยู่บริษัท: {companyAddress}</p>}
-        <p>โทร: {customer.contactPhone}</p>
+        {customer.contactPhone && <p>โทร: {customer.contactPhone}</p>}
         {siteAddress && <p>{company && "ที่อยู่ติดตั้ง: "}{siteAddress}</p>}
       </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { acTypes, itemTypes, type JobChange } from "./types";
+import { acTypes, costTitles, itemTypes, type JobChange } from "./types";
 
 /** "ถูกแก้ไข": hover (or tap on a phone) to see what the team leader changed. Shows nothing without changes. */
 export function EditedBadge({ changes }: { changes?: JobChange[] }) {
@@ -41,7 +41,7 @@ type Field = [label: string, now: string | null, before: string | null, always?:
 function Change({ change: { kind, item, itemBefore, cost, costBefore } }: { change: JobChange }) {
   const changed = kind === "Changed";
   const text = (n: number | null | undefined, unit = "") => (n == null ? null : `${n.toLocaleString()}${unit}`);
-  const title = item ? itemTypes[item.itemType] : "ค่าใช้จ่ายเพิ่มเติม";
+  const title = item ? itemTypes[item.itemType] : costTitles[cost!.type ?? "ExtraCharge"];
   const titleBefore = itemBefore && itemTypes[itemBefore.itemType];
 
   // "always" fields give context. The others appear only when they changed (or the row is new).
@@ -53,6 +53,8 @@ function Change({ change: { kind, item, itemBefore, cost, costBefore } }: { chan
         ["ยี่ห้อ", item.brand, itemBefore?.brand ?? null],
         ["รุ่น", item.model, itemBefore?.model ?? null],
         ["หมายเหตุ", item.note, itemBefore?.note ?? null],
+        // Older records have no "before" price, so nothing is compared for them.
+        ...(itemBefore && itemBefore.unitPrice == null ? [] : [["ราคา/เครื่อง", text(item.unitPrice), text(itemBefore?.unitPrice)] as Field]),
       ]
     : [
         ["รายละเอียด", cost!.description, costBefore?.description ?? null, true],

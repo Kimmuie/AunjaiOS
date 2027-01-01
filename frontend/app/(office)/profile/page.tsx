@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, Phone, User as UserIcon, ShieldCheck, Plus } from "lucide-react";
+import { Mail, Phone, User as UserIcon, CircleCheck, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -93,7 +93,7 @@ export default function ProfilePage() {
           onChange={(e) => setUser({ ...user, phone: e.target.value })} />
         <TextField label="อีเมลติดต่อ" icon={Mail} value={user.email} readOnly />
         {user.role !== "Owner" && (
-        <TextField label="สถานะ" icon={ShieldCheck} value={user.role} readOnly />
+        <TextField label="สถานะ" icon={CircleCheck} value={user.role} readOnly />
         )}
       </Card>
       

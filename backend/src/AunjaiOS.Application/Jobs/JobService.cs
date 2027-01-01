@@ -1,4 +1,5 @@
 using AunjaiOS.Application.Promotions;
+using AunjaiOS.Domain.Common;
 
 namespace AunjaiOS.Application.Jobs;
 
@@ -92,7 +93,7 @@ public class JobService : IJobService
             job.ScheduledDate, job.TimeSlot, job.Status, job.DraftStatus,
             job.TotalAmount, deposit, job.TotalAmount - deposit,
             CanChangeStatus: canAct && (IsOffice || job.Status != JobStatus.Completed),
-            CanEditWork: canAct && (IsOffice || job.Status != JobStatus.Completed),
+            CanEditWork: canAct && (IsOffice || job.Status == JobStatus.InProgress),
             job.Items.OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
                 .Select(i => new JobItemDto(i.Id, i.ItemType, i.AcType, i.Btu, i.Qty, i.Brand, i.Model,
                                             i.Note, i.UnitPrice, i.LineTotal, i.UnitPrice == 0))
@@ -106,6 +107,13 @@ public class JobService : IJobService
             Promotions = await PromotionsOfAsync(job.Id, ct)
         };
     }
+
+    /// Prices only, for the edit screen. Commission settings stay with the office.
+    public async Task<IReadOnlyList<PriceServiceDto>> PriceListAsync(CancellationToken ct) =>
+        (await _db.Services.AsNoTracking().Where(s => s.IsActive).Include(s => s.Tiers).ToListAsync(ct))
+            .Select(s => new PriceServiceDto(s.AcType, s.BtuMin, s.BtuMax, s.IsActive,
+                s.Tiers.Where(t => !t.IsDeleted).Select(t => new PriceTierDto(t.TierType, t.Price)).ToList()))
+            .ToList();
 
     public async Task<NextJobNumberDto> PreviewNumberAsync(DateOnly date, CancellationToken ct)
     {
@@ -165,8 +173,8 @@ public class JobService : IJobService
     {
         var job = await LoadForActionAsync(id, ct);
 
-        if (!IsOffice && job.Status == JobStatus.Completed)
-            throw new ConflictException("This job is completed. Ask an admin to change it.");
+        if (!IsOffice && job.Status != JobStatus.InProgress)
+            throw new ConflictException("แก้ไขงานได้เมื่อสถานะกำลังดำเนินการเท่านั้น");
 
         // Both lists are required: a forgotten field must not silently delete every row.
         var items = r.Items ?? throw new BadRequestException("Items is required (send [] for none).");
@@ -203,6 +211,8 @@ public class JobService : IJobService
             (JobStatus.InProgress, JobStatus.Problem) or
             (JobStatus.Problem, JobStatus.InProgress);
         if (!allowed) throw new ConflictException($"Cannot change status from {job.Status} to {status}.");
+        if (!IsOffice && job.ScheduledDate != ThaiTime.Today)
+            throw new ConflictException("เปลี่ยนสถานะงานได้ในวันนัดหมายเท่านั้น");
 
         if (status == JobStatus.Completed && job.Items.Any(i => i.UnitPrice == 0))
             throw new ConflictException("Some items have no price yet. Ask an admin to set it first.");
@@ -307,28 +317,34 @@ public class JobService : IJobService
                 throw new BadRequestException("AC type is not valid.");
             if (input.Qty is < 1 or > 100) throw new BadRequestException("Quantity must be between 1 and 100.");
             if (input.Btu is < 1 or > 200_000) throw new BadRequestException("BTU is not valid.");
-            if (input.UnitPrice is not null && !IsOffice)
-                throw new ForbiddenException("Only an admin or owner can set a price.");
-
             var isNew = input.Id is null;
             var item = isNew ? new JobItem { JobId = job.Id } : existing[input.Id!.Value];
             var before = isNew ? null : ItemSnapshot.Of(item);
+
+            var service = services.FirstOrDefault(s =>
+                s.AcType == input.AcType &&
+                (s.BtuMin == null || input.Btu >= s.BtuMin) &&
+                (s.BtuMax == null || input.Btu <= s.BtuMax));
+            var tier = service?.Tiers.FirstOrDefault(t => t.TierType == input.ItemType && !t.IsDeleted);
+            // These types have no catalog price: it is typed per job.
+            var ownPrice = input.ItemType is ServiceTierType.Repair or ServiceTierType.BuyInstall or ServiceTierType.BuyBack;
 
             // Re-price only when something that decides the price changed.
             // Otherwise keep the old snapshot, even if the catalog price has changed since.
             if (isNew || item.ItemType != input.ItemType || item.AcType != input.AcType || item.Btu != input.Btu)
             {
-                var service = services.FirstOrDefault(s =>
-                    s.AcType == input.AcType &&
-                    (s.BtuMin == null || input.Btu >= s.BtuMin) &&
-                    (s.BtuMax == null || input.Btu <= s.BtuMax));
-                var tier = service?.Tiers.FirstOrDefault(t => t.TierType == input.ItemType && !t.IsDeleted);
+                // The office screen warns about a wrong size itself; check it here for a team leader.
+                if (!IsOffice && !ownPrice && service is null)
+                    throw new BadRequestException("ไม่มีขนาด BTU นี้ในการตั้งค่า กรุณาตรวจสอบรายการงานบริการ");
 
                 item.ServiceId = service?.Id;
                 item.ServiceTierId = tier?.Id;
                 item.UnitPrice = tier?.Price ?? 0;   // 0 = "needs price" (custom price or not in the catalog)
             }
 
+            // A team leader may type a price only where the price list has none.
+            if (!IsOffice && input.UnitPrice is not null && input.UnitPrice != item.UnitPrice && !ownPrice && tier?.Price is > 0)
+                throw new ForbiddenException("Only an admin or owner can change a catalog price.");
             if (input.UnitPrice is { } price)
                 item.UnitPrice = Check.InRange(price, 0, 1_000_000, "Unit price");
 
@@ -356,7 +372,7 @@ public class JobService : IJobService
 
     private List<JobCostAdjustment> ApplyExtraCharges(Job job, List<ExtraChargeInput> inputs)
     {
-        // A technician only works with extra charges: discounts and deposits stay untouched.
+        // A technician only works with extra charges; deposits and discounts belong to the office.
         var existing = job.CostAdjustments
             .Where(a => IsOffice || a.AdjType == AdjustmentType.ExtraCharge)
             .ToDictionary(a => a.Id);
@@ -368,9 +384,10 @@ public class JobService : IJobService
         foreach (var input in inputs)
         {
             if (!Enum.IsDefined(input.Type)) throw new BadRequestException("Cost type is not valid.");
+            if (input.Qty is < 1 or > 1000) throw new BadRequestException("Quantity must be between 1 and 1000.");
+
             if (input.Type != AdjustmentType.ExtraCharge && !IsOffice)
                 throw new ForbiddenException("Only an admin or owner can add a discount or deposit.");
-            if (input.Qty is < 1 or > 1000) throw new BadRequestException("Quantity must be between 1 and 1000.");
 
             var isNew = input.Id is null;
             var row = isNew ? new JobCostAdjustment { JobId = job.Id } : existing[input.Id!.Value];

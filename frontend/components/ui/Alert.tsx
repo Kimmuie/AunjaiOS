@@ -82,7 +82,7 @@ export function AlertHost() {
           onClick={(e) => e.target === e.currentTarget && close(false)}
           className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-white p-6 text-center text-navy backdrop:bg-navy/50 backdrop:backdrop-blur-sm">
           <h2 id="alert-title" className="mt-1 text-lg font-bold text-red-text">{pending.title}</h2>
-          <p id="alert-text" className="mt-1 text-sm text-muted">{pending.description}</p>
+          <p id="alert-text" className="mt-1 whitespace-pre-line text-sm text-muted">{pending.description}</p>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <Button variant="secondary" onClick={() => close(false)}>{pending.cancelText ?? "ยกเลิก"}</Button>
             <Button variant="danger" onClick={() => close(true)}>{pending.confirmText ?? "ยืนยัน"}</Button>

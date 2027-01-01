@@ -21,7 +21,7 @@ public class DocumentService : IDocumentService
             .Select(type => saved.FirstOrDefault(p => p.CustomerType == type) is { } p
                 ? ToDto(p)
                 : new BusinessProfileDto(type, type == CustomerType.Individual ? ShopName : "",
-                    null, null, null, null, null, null, null, null))
+                    null, null, null, null, null, null, null, null, null))
             .ToList();
     }
 
@@ -32,6 +32,9 @@ public class DocumentService : IDocumentService
         var logo = Check.Optional(r.LogoUrl, 200, "Logo");
         if (logo is not null && !logo.StartsWith("/api/avatars/"))   // only images uploaded to this server
             throw new BadRequestException("Logo is not valid.");
+        var qr = Check.Optional(r.QrUrl, 200, "QR");
+        if (qr is not null && !qr.StartsWith("/api/avatars/"))
+            throw new BadRequestException("QR image is not valid.");
 
         var profile = await _db.BusinessProfiles.FirstOrDefaultAsync(p => p.CustomerType == r.CustomerType, ct);
         if (profile is null)
@@ -50,13 +53,30 @@ public class DocumentService : IDocumentService
         profile.AccountName = Check.Optional(r.AccountName, 200, "Account name");
         profile.AccountNumber = Check.Optional(r.AccountNumber, 30, "Account number");
 
+        profile.QrUrl = qr;
+
         await _db.SaveChangesAsync(ct);
         return ToDto(profile);
     }
 
     private static BusinessProfileDto ToDto(BusinessProfile p) =>
         new(p.CustomerType, p.Name, p.Address, p.TaxId, p.Phone, p.LineId, p.LogoUrl,
-            p.BankCode, p.AccountName, p.AccountNumber);
+            p.BankCode, p.AccountName, p.AccountNumber, p.QrUrl);
+
+    // ------------------------------------------------------------ receipt
+
+    public async Task<ReceiptDto> GetReceiptAsync(Guid customerId, Guid jobId, CancellationToken ct)
+    {
+        // IgnoreQueryFilters: an old job can still print the name of a deactivated customer.
+        var customer = await _db.Customers.IgnoreQueryFilters().AsNoTracking()
+                           .Where(c => c.Id == customerId)
+                           .Select(c => new ReceiptCustomerDto(c.Type, c.Name, c.TaxId, c.CompanyAddress, c.ContactPhone))
+                           .FirstOrDefaultAsync(ct)
+                       ?? throw new NotFoundException("Customer not found.");
+        var seller = (await ListProfilesAsync(ct)).First(p => p.CustomerType == customer.Type);
+        var notes = await ListNotesAsync(jobId, DocumentKind.Receipt, ct);
+        return new ReceiptDto(customer, seller, notes);
+    }
 
     // ------------------------------------------------------------ note presets
 

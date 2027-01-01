@@ -2,7 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { byAppointment, states, stateOf, thaiDate, today, type Job } from "@/components/jobs/types";
 import { JobCard } from "@/components/technician/JobCard";
@@ -25,6 +25,7 @@ function DateFromLink({ onDate }: { onDate: (date: string) => void }) {
 export default function TechnicianJobsPage() {
   const [jobs, setJobs] = useState<Job[]>();
   const [status, setStatus] = useState("");
+  const router = useRouter();
   // "Today" is only known in the browser, so the server renders an empty date.
   const now = useToday();
   const [picked, setPicked] = useState(""); // "" = today
@@ -58,8 +59,7 @@ export default function TechnicianJobsPage() {
         : shown.length === 0 ? <p className="py-20 text-center text-sm text-muted">ไม่มีงาน</p>
           : (
             <div className="grid gap-4 lg:grid-cols-2">
-              {/* the detail page comes later */}
-              {shown.map((j) => <JobCard key={j.id} job={j} onView={() => toast("หน้ารายละเอียดกำลังพัฒนา")} />)}
+              {shown.map((j) => <JobCard key={j.id} job={j} onView={() => router.push(`/technician/jobs/view?id=${j.id}`)} />)}
             </div>
           )}
     </div>

@@ -62,12 +62,12 @@ export function DocumentSettings() {
   // Leaving the tab or page saves whatever is still waiting.
   useEffect(() => () => flush(), []); // eslint-disable-line react-hooks/exhaustive-deps -- flush reads only refs
 
-  async function pickLogo(file?: File) {
+  async function pickImage(key: "logoUrl" | "qrUrl", file?: File) {
     if (!file) return;
     const body = new FormData();
     body.append("file", file);
     try {
-      set({ logoUrl: (await authed<{ url: string }>("/avatars", { method: "POST", body })).url }); // the shared image upload
+      set({ [key]: (await authed<{ url: string }>("/avatars", { method: "POST", body })).url }); // the shared image upload
     } catch (e) {
       fail(e as Error);
     }
@@ -89,6 +89,20 @@ export function DocumentSettings() {
     <TextField label={label} required={required} value={profile?.[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} />
   );
 
+  const imageBox = (key: "logoUrl" | "qrUrl", label: string, src: string | null) => (
+    <div className="flex flex-col text-sm font-semibold text-muted">
+      {label}
+      <label className="relative mt-1 block min-h-44 flex-1 cursor-pointer overflow-hidden rounded-lg border border-line bg-page">
+        <img src={src ?? "/empty_image.jpg"} alt={label} className="absolute inset-0 size-full object-contain p-3" />
+        <input type="file" accept="image/jpeg,image/png" className="sr-only"
+          onChange={(e) => { pickImage(key, e.target.files?.[0]); e.target.value = ""; }} />
+        <span className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-full border-2 border-page bg-yellow text-navy shadow">
+          <Plus size={18} strokeWidth={2.5} />
+        </span>
+      </label>
+    </div>
+  );
+
   return (
     <>
     <Card className="space-y-6">
@@ -100,16 +114,7 @@ export function DocumentSettings() {
         {profile && <>
           <SectionTitle icon={SquareText}>รายละเอียดธุรกิจ</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="flex flex-col text-sm font-semibold text-muted">
-              โลโก้
-              <label className="relative mt-1 block min-h-44 flex-1 cursor-pointer overflow-hidden rounded-lg border border-line bg-page">
-                <img src={logoOf(profile) ?? "/empty_image.jpg"} alt="โลโก้" className="absolute inset-0 size-full object-contain p-3" />
-                <input type="file" accept="image/jpeg,image/png" className="sr-only" onChange={(e) => pickLogo(e.target.files?.[0])} />
-                <span className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-full border-2 border-page bg-yellow text-navy shadow">
-                  <Plus size={18} strokeWidth={2.5} />
-                </span>
-              </label>
-            </div>
+            {imageBox("logoUrl", "โลโก้", logoOf(profile))}
             <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
               {field("name", type === "Company" ? "ชื่อบริษัท" : "ชื่อร้าน", true)}
               {field("taxId", "Tax ID")}
@@ -124,12 +129,15 @@ export function DocumentSettings() {
 
           <SectionTitle icon={Landmark}>บัญชีธนาคาร</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="text-sm font-semibold text-muted">ธนาคาร
-              <Dropdown size="md" className="mt-1" value={profile.bankCode ?? ""} onChange={(bankCode) => set({ bankCode })}
-                options={[{ value: "", label: "ไม่ระบุ" }, ...Object.entries(banks).map(([value, b]) => ({ value, label: b.name }))]} />
+            {imageBox("qrUrl", "QR รับชำระเงิน", profile.qrUrl)}
+            <div className="grid content-start gap-4 sm:col-span-2">
+              <div className="text-sm font-semibold text-muted">ธนาคาร
+                <Dropdown size="md" className="mt-1" value={profile.bankCode ?? ""} onChange={(bankCode) => set({ bankCode })}
+                  options={[{ value: "", label: "ไม่ระบุ" }, ...Object.entries(banks).map(([value, b]) => ({ value, label: b.name }))]} />
+              </div>
+              {field("accountName", "ชื่อบัญชี")}
+              {field("accountNumber", "เลขที่บัญชี")}
             </div>
-            {field("accountName", "ชื่อบัญชี")}
-            {field("accountNumber", "เลขที่บัญชี")}
           </div>
         </>}
       </div>      

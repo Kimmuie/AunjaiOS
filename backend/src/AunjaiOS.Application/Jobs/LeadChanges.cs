@@ -9,14 +9,15 @@ namespace AunjaiOS.Application.Jobs;
 public enum ChangeKind { Changed, Added, Removed }
 
 public record ItemSnapshot(
-    ServiceTierType ItemType, AcType? AcType, int? Btu, int Qty, string? Brand, string? Model, string? Note)
+    ServiceTierType ItemType, AcType? AcType, int? Btu, int Qty, string? Brand, string? Model, string? Note,
+    decimal? UnitPrice = null)   // null on marks saved before leaders could type a price
 {
-    public static ItemSnapshot Of(JobItem i) => new(i.ItemType, i.AcType, i.Btu, i.Qty, i.Brand, i.Model, i.Note);
+    public static ItemSnapshot Of(JobItem i) => new(i.ItemType, i.AcType, i.Btu, i.Qty, i.Brand, i.Model, i.Note, i.UnitPrice);
 }
 
-public record CostSnapshot(string Description, decimal UnitPrice, int Qty, string? Note)
+public record CostSnapshot(string Description, decimal UnitPrice, int Qty, string? Note, AdjustmentType? Type = null)
 {
-    public static CostSnapshot Of(JobCostAdjustment a) => new(a.Description, a.UnitPrice, a.Qty, a.Note);
+    public static CostSnapshot Of(JobCostAdjustment a) => new(a.Description, a.UnitPrice, a.Qty, a.Note, a.AdjType);
 }
 
 /// One change. Item/ItemBefore are filled for a service row, Cost/CostBefore for an extra charge.

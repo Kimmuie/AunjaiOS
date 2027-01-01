@@ -7,6 +7,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Customer } from "@/components/customers/shared";
 import { DocumentSheet, SHEET_WIDTH } from "@/components/documents/DocumentSheet";
+import { documentFileName, downloadPdf } from "@/components/documents/pdf";
 import { newKey, NoteEditor, type NoteRow } from "@/components/documents/NoteEditor";
 import { documentTitles, type BusinessProfile, type DocumentKind, type Note, type NotePreset } from "@/components/documents/shared";
 import type { JobDetail } from "@/components/jobs/types";
@@ -94,7 +95,7 @@ function DocumentView({ id, kind }: { id: string; kind: DocumentKind }) {
     return () => clearTimeout(timer);
   }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps -- only a change of notes should save
 
-  const fileName = () => `${documentTitles[kind].thai}_${data!.job.jobNumber ?? "Draft"}_${new Date().toLocaleDateString("en-GB").replaceAll("/", "")}`;
+  const fileName = () => documentFileName(kind, data!.job.jobNumber);
 
   function print() {
     save(rows);
@@ -109,18 +110,7 @@ function DocumentView({ id, kind }: { id: string; kind: DocumentKind }) {
     save(rows);
     setDownloading(true);
     try {
-      // Loaded only when needed: these two libraries are large.
-      const [{ toCanvas }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
-      const picture = await toCanvas(fullSize.current!.querySelector("article")!, { pixelRatio: 2, backgroundColor: "white", style: { border: "0" } });
-      const image = picture.toDataURL("image/jpeg", 0.95);
-      const pdf = new jsPDF({ unit: "mm", format: "a4" });
-      const height = (picture.height * 210) / picture.width; // A4 is 210 x 297 mm
-      // A long document continues on further pages: the same picture, moved up one page at a time.
-      for (let top = 0; top === 0 || height - top > 1; top += 297) {
-        if (top > 0) pdf.addPage();
-        pdf.addImage(image, "JPEG", 0, -top, 210, height);
-      }
-      pdf.save(`${fileName()}.pdf`);
+      await downloadPdf(fullSize.current!, fileName());
     } catch {
       toast("สร้างไฟล์ PDF ไม่สำเร็จ ลองใช้ปุ่มพิมพ์แทน");
     }

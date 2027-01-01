@@ -85,6 +85,11 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("phone");
 
+                    b.Property<string>("QrUrl")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("qr_url");
+
                     b.Property<string>("TaxId")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
