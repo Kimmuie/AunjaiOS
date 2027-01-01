@@ -3,21 +3,20 @@
 import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { byAppointment, states, stateOf, thaiDate, today, type Job } from "@/components/jobs/types";
 import { JobCard } from "@/components/technician/JobCard";
 import { toast } from "@/components/ui/Alert";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { fetchAll } from "@/lib/fetchAll";
-
-const noSubscribe = () => () => {};
+import { useToday } from "@/lib/useToday";
 
 /** The calendar comes back with ?date=. useSearchParams needs its own Suspense. */
 function DateFromLink({ onDate }: { onDate: (date: string) => void }) {
   const date = useSearchParams().get("date");
   useEffect(() => {
     if (date === null) return;
-    onDate(date);
+    onDate(date === today() ? "" : date); // "" keeps following today
     window.history.replaceState(null, "", "/technician/jobs"); // used once
   }, [date, onDate]);
   return null;
@@ -27,7 +26,7 @@ export default function TechnicianJobsPage() {
   const [jobs, setJobs] = useState<Job[]>();
   const [status, setStatus] = useState("");
   // "Today" is only known in the browser, so the server renders an empty date.
-  const now = useSyncExternalStore(noSubscribe, today, () => "");
+  const now = useToday();
   const [picked, setPicked] = useState(""); // "" = today
   const day = picked || now;
 

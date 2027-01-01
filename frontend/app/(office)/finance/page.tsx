@@ -2,18 +2,17 @@
 
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { FinanceModal } from "@/components/finance/FinanceModal";
 import { pillOf, type Category, type FinanceRow, type Item } from "@/components/finance/types";
-import { baht, thaiDate, today } from "@/components/jobs/types";
+import { baht, thaiDate } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { DataList } from "@/components/ui/DataList";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Pill } from "@/components/ui/Pill";
 import { authed } from "@/lib/session";
-
-const noSubscribe = () => () => {};
+import { useToday } from "@/lib/useToday";
 
 const kinds = [
   { value: "", label: "ทั้งหมด" },
@@ -32,7 +31,7 @@ function linkOf(row: FinanceRow) {
 
 export default function FinancePage() {
   // "Today" is only known in the browser, so the server renders an empty date.
-  const now = useSyncExternalStore(noSubscribe, today, () => "");
+  const now = useToday();
   const [pickedFrom, setFrom] = useState<string | null>(null); // null = not picked yet, "" = cleared
   const [pickedTo, setTo] = useState<string | null>(null);
   const from = pickedFrom ?? now;

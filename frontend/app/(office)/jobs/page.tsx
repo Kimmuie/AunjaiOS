@@ -2,13 +2,13 @@
 
 import { CalendarDays, List, Plus, Search, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState } from "react";
 import type { Customer } from "@/components/customers/shared";
 import { Appointment } from "@/components/jobs/Appointment";
 import { CreateJobModal } from "@/components/jobs/CreateJobModal";
 import { JobCalendar } from "@/components/jobs/JobCalendar";
 import { ViewJobModal } from "@/components/jobs/ViewJobModal";
-import { baht, byAppointment, byDate, deposit, states, statuses, stateOf, jobActions, summary, today, warrantyEnd, type Job, type JobDetail } from "@/components/jobs/types";
+import { baht, byAppointment, byDate, deposit, states, statuses, stateOf, jobActions, summary, warrantyEnd, type Job, type JobDetail } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -18,6 +18,7 @@ import { Pill } from "@/components/ui/Pill";
 import { authed } from "@/lib/session";
 import { EditedBadge } from "@/components/jobs/EditedBadge";
 import { fetchAll } from "@/lib/fetchAll";
+import { useToday } from "@/lib/useToday";
 
 /** The API sends at most 100 rows per page, so keep asking until we have them all. */
 // async function fetchAll<T>(path: string) {
@@ -28,8 +29,6 @@ import { fetchAll } from "@/lib/fetchAll";
 //     if (r.items.length === 0 || all.length >= r.totalCount) return all;
 //   }
 // }
-
-const noSubscribe = () => () => {};
 
 const sorts: { value: string; label: string; compare: (a: Job, b: Job) => number }[] = [
   { value: "id-desc", label: "รหัสงาน (มากไปน้อย)", compare: (a, b) => (b.jobNumber ?? "~").localeCompare(a.jobNumber ?? "~") }, // drafts count as newest
@@ -65,7 +64,7 @@ export default function JobsPage() {
   const [team, setTeam] = useState("");
   const [status, setStatus] = useState("");
   // "Today" is only known in the browser, so the server renders an empty date.
-  const now = useSyncExternalStore(noSubscribe, today, () => "");
+  const now = useToday();
   const [pickedDay, setDay] = useState<string | null>(null); // null = not picked yet, "" = cleared
   const day = pickedDay ?? now; // shared by both views; "" shows every date in the list
   const [sort, setSort] = useState(sorts[0].value);
@@ -166,7 +165,7 @@ export default function JobsPage() {
       {view === "calendar" ? (
         <>
           <Card className="p-3!">{filters}</Card>
-          <JobCalendar jobs={found} day={day || now} onDayChange={setDay} compare={sorts.find((s) => s.value === daySort)!.compare} actions={actions} />
+          <JobCalendar jobs={found} day={day || now} onDayChange={(d) => setDay(d === now ? null : d)} compare={sorts.find((s) => s.value === daySort)!.compare} actions={actions} />
         </>
       ) : (
         <DataList top={filters} rows={rows} rowKey={(j) => j.id} searchText={() => ""} pageSize={15}

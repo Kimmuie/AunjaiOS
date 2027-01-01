@@ -1,16 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { ExpenseCard } from "@/components/commissions/ExpenseCard";
 import { TeamCard } from "@/components/commissions/TeamCard";
 import type { CommissionDay } from "@/components/commissions/types";
 import { toast } from "@/components/ui/Alert";
-import { today } from "@/components/jobs/types";
 import type { Staff } from "@/components/teams/types";
 import { authed } from "@/lib/session";
-
-const noSubscribe = () => () => {};
+import { useToday } from "@/lib/useToday";
 
 /** A link such as /commissions?date=2026-12-29 (from the finance page). useSearchParams needs its own Suspense. */
 function DateFromLink({ onDate }: { onDate: (date: string) => void }) {
@@ -25,7 +23,7 @@ function DateFromLink({ onDate }: { onDate: (date: string) => void }) {
 
 export default function CommissionsPage() {
   // "Today" is only known in the browser, so the server renders an empty date.
-  const now = useSyncExternalStore(noSubscribe, today, () => "");
+  const now = useToday();
   const [pickedDay, setDay] = useState("");
   const date = pickedDay || now;
   const [data, setData] = useState<CommissionDay | null>(null);

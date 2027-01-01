@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { stateOf, states, today, type Job } from "./types";
 
 const key = (d: Date) => d.toLocaleDateString("sv-SE"); // yyyy-mm-dd in local time
+const monthOf = (day: string) => new Date(`${day.slice(0, 7)}-01T00:00`);
 const weekDays = [
   ["Mon", "จันทร์"], ["Tue", "อังคาร"], ["Wed", "พุธ"], ["Thu", "พฤหัสบดี"], ["Fri", "ศุกร์"], ["Sat", "เสาร์"], ["Sun", "อาทิตย์"],
 ];
@@ -22,7 +23,10 @@ type Props = {
 
 /** One month of jobs, used by the office and the technician pages. Phones (below md) get a compact layout. */
 export function MonthCalendar({ jobs, day, onSelect }: Props) {
-  const [month, setMonth] = useState(() => new Date(`${day.slice(0, 7)}-01T00:00`)); // opens on the selected month
+  // The month on screen. When the selected date changes (a new day began, say), it goes to that date's month.
+  const [view, setView] = useState(() => ({ day, month: monthOf(day) }));
+  const month = view.day === day ? view.month : monthOf(day);
+  const setMonth = (next: Date) => setView({ day, month: next });
   const offset = (month.getDay() + 6) % 7; // weeks start on Monday
   const weeks = Math.ceil((offset + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7);
   const dates = Array.from({ length: weeks * 7 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i - offset + 1));
@@ -50,12 +54,12 @@ export function MonthCalendar({ jobs, day, onSelect }: Props) {
           return (
             <button key={date} type="button" onClick={() => onSelect(date)} aria-pressed={selected}
               aria-label={`${d.getDate()} มี ${list.length} งาน`}
-              className={cn("flex min-h-36 min-w-0 cursor-pointer flex-col items-center gap-2 px-0.5 py-2 md:items-stretch md:justify-between md:gap-1 md:border md:border-line md:p-2",
-                selected ? "bg-yellow-soft border-yellow" : inMonth ? "bg-white" : "md:bg-soft md:text-muted",
+              className={cn("flex min-h-30 min-w-0 cursor-pointer flex-col items-center gap-2 px-0.5 py-2 md:items-stretch md:justify-between md:gap-1 md:border md:border-line md:p-2",
+                selected ? "bg-yellow-soft md:border-yellow" : inMonth ? "bg-white" : "md:bg-soft md:text-muted",
                 !inMonth && "max-md:invisible")}> {/* on phones other months are plain grey */}
               <span className="flex flex-col items-center gap-2 md:w-full md:flex-row md:justify-between">
                 {inMonth
-                  ? <b className={`whitespace-nowrap rounded-md px-1.5 py-0.5 sm:px-2 ${list.length ? "bg-soft" : "bg-red-soft text-red-text"} ${selected ? "bg-yellow md:text-navy" : ""}`}>{list.length} งาน</b>
+                  ? <b className={`whitespace-nowrap rounded-md px-1.5 py-0.5 sm:px-2 ${list.length ? "bg-soft" : "bg-red-soft text-red-text"} ${selected ? "md:bg-yellow md:text-navy" : ""}`}>{list.length} งาน</b>
                   : <span />}
                 {/* selected = yellow circle, today = navy circle */}
                 <span className={`flex size-7 items-center justify-center rounded-full text-sm font-semibold md:size-6 md:text-xs md:font-normal ${selected ? "bg-yellow text-navy md:font-bold" : date === today() ? "bg-navy text-white" : ""}`}>{d.getDate()}</span>

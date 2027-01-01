@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { margin, modes, money, periodOf, totalsOf, type Mode, type Summary } from "@/components/dashboard/period";
 import { SummaryChart } from "@/components/dashboard/SummaryChart";
 import { TitledTable } from "@/components/dashboard/TitledTable";
 import type { FinanceRow } from "@/components/finance/types";
-import { itemTypes, today } from "@/components/jobs/types";
+import { itemTypes } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { authed } from "@/lib/session";
 import { ChartColumnBig, CircleDollarSign } from "lucide-react";
+import { useToday } from "@/lib/useToday";
 
 type ServiceIncome = { name: string; count: number; amount: number };
 
-const noSubscribe = () => () => {};
 const lineNames: Record<string, string> = { ...itemTypes, Extra: "ค่าใช้จ่ายเพิ่มเติม", Discount: "ส่วนลด", Promotion: "โปรโมชั่น", Vat: "ภาษีมูลค่าเพิ่ม 7%" };
 const titles: Record<Mode, { table: string; column: string; total: string }> = {
   day: { table: "รายวัน", column: "วันที่", total: "" },
@@ -23,7 +23,7 @@ const titles: Record<Mode, { table: string; column: string; total: string }> = {
 
 export default function DashboardPage() {
   // "Today" is only known in the browser, so the server renders an empty date.
-  const now = useSyncExternalStore(noSubscribe, today, () => "");
+  const now = useToday();
   const [pickedDate, setDate] = useState("");
   const date = pickedDate || now;
   const [mode, setMode] = useState<Mode>("month");
