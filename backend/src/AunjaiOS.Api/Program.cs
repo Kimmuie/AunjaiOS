@@ -6,6 +6,7 @@ using AunjaiOS.Application;
 using AunjaiOS.Application.Common.Interfaces;
 using AunjaiOS.Infrastructure;
 using AunjaiOS.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,17 +25,21 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+using (var scope = app.Services.CreateScope())
 {
-    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     var passwords = scope.ServiceProvider.GetRequiredService<IPasswordService>();
+
+    // Only the hosted server turns this on. On your PC you still run "dotnet ef database update".
+    if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+        await db.Database.MigrateAsync();
+
+    // Safe on every start: it only adds what is missing.
     await DbSeeder.SeedAsync(db, passwords, app.Configuration);
 }
-else
-{
+
+if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
-}
 
 app.UseExceptionHandler();
 app.UseAuthentication();   // 1) who are you?  (reads the token)
