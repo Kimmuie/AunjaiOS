@@ -30,7 +30,7 @@ export function Appointment({ job, showDate }: { job: Job; showDate: boolean }) 
       )}
       {completed && due && (
         <div>
-          <dt className={heading}>กำหนดการ</dt>
+          <dt className={heading}>กำหนดการอีกครั้ง</dt>
           <dd className={daysUntil(due) <= 0 ? " text-red-text" : ""}>{thaiDate(due)} ({countdown(due)})</dd>
         </div>
       )}

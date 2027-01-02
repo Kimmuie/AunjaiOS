@@ -24,7 +24,7 @@ const acTypes = [
 const ruleRows: Row[] = [
   { id: "commission", label: "อัตราค่าคอมมิชชั่น", rule: "commission" },
   { id: "warranty", label: "เงื่อนไขประกัน", rule: "warranty" },
-  { id: "schedule", label: "กำหนดการบริการ", rule: "schedule" },
+  { id: "schedule", label: "กำหนดการบริการอีกครั้ง", rule: "schedule" },
 ];
 
 const serviceLabel = (s: Service) =>

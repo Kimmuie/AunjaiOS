@@ -41,7 +41,8 @@ export function PromotionViewModal({ promotion: p, customerCode, onClose }: Prop
 
   async function copy() {
     if (!card.current) return;
-    const image = toBlob(card.current, { pixelRatio: 2 }).then((blob) => blob!);
+    // Always the full picture size (1700 wide), even when the card is small on a phone.
+    const image = toBlob(card.current, { pixelRatio: 1700 / card.current.offsetWidth }).then((blob) => blob!);
     try {
       // The promise is handed over unresolved: Safari only allows a copy started by the click itself.
       await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);

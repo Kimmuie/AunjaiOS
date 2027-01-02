@@ -129,7 +129,7 @@ function CategoryModal({ category, items, onClose, onChanged }: ModalProps) {
             <Dropdown size="md" className="mt-1" value={color} onChange={setColor}
               options={Object.entries(categoryColors).map(([value, c]) => ({ value, label: c.label }))} />
           </div>
-          <RowList icon={NotepadText} title="รายการ" rows={rows} onChange={setRows} create={() => ({ key: crypto.randomUUID(), name: "" })}>
+          <RowList icon={NotepadText} title="รายการ" rows={rows} onChange={setRows} create={() => ({ key: String(Math.random()), name: "" })}>
             {(row, update) => (
               <TextField label="ชื่อรายการ" required maxLength={200} value={row.name}
                 onChange={(e) => update({ name: e.target.value })} />

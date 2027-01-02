@@ -12,6 +12,7 @@ public interface IPromotionService
     Task SetActiveAsync(Guid id, bool isActive, CancellationToken ct);
     Task<PromotionUsageDto> UsageAsync(Guid id, CancellationToken ct);
     Task<List<CustomerCardDto>> CardsAsync(CancellationToken ct);
+    Task<List<JobStampCardDto>> CardsOfPhoneAsync(string phone, CancellationToken ct);
     Task<List<PromotionDiscountDto>> PreviewAsync(PromotionPreviewRequest request, CancellationToken ct);
 }
 
@@ -116,6 +117,30 @@ public class PromotionService : IPromotionService
                 cards.AddRange(customers.Where(c => PromotionApplier.Digits(c.ContactPhone) == digits)
                     .Select(c => new CustomerCardDto(c.Id, holder.Code, promotion.Id, promotion.Name, holder.Stamps, promotion.StampGoal ?? 1)));
             }
+        }
+        return cards;
+    }
+
+    /// The stamp cards one phone number has collected on.
+    public async Task<List<JobStampCardDto>> CardsOfPhoneAsync(string phone, CancellationToken ct)
+    {
+        var cards = new List<JobStampCardDto>();
+        var digits = PromotionApplier.Digits(phone);
+        if (digits.Length == 0) return cards;   // stamps follow the phone number
+
+        var today = ThaiTime.Today;
+        var promotions = await _db.Promotions.AsNoTracking()
+            .Where(p => p.PromoType == PromotionType.StampCard && p.IsActive && p.EndDate >= today)
+            .OrderBy(p => p.CreatedAt).ToListAsync(ct);
+
+        foreach (var p in promotions)
+        {
+            // Same counting as the office's promotion popup.
+            var usage = await UsageAsync(p.Id, ct);
+            var holder = usage.Customers.FirstOrDefault(h => PromotionApplier.Digits(h.Phone) == digits);
+            if (holder is not null)
+                cards.Add(new(p.Id, p.Name, holder.Stamps, p.StampGoal ?? 1, p.DiscountValue ?? 0, p.Note,
+                    p.EndDate ?? default, holder.Code, holder.Name, holder.Address, holder.Type));
         }
         return cards;
     }

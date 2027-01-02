@@ -199,7 +199,7 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
         <div className="max-h-[65dvh] space-y-5 overflow-y-auto p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <SectionTitle icon={CircleUserRound}>ข้อมูลลูกค้าและสถานที่หน้างาน</SectionTitle>
-            <Picker trigger="ดึงประวัติลูกค้าเก่า" placeholder="ค้นหาลูกค้า" selected={picked} onChange={pick}
+            <Picker trigger="ดึงประวัติลูกค้าเก่า" placeholder="ค้นหาลูกค้า" limit={10} selected={picked} onChange={pick}
               options={customers.flatMap((c) => c.places.map((p) => ({
                 value: `${c.id}|${p.id}`,
                 label: c.name,

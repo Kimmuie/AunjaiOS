@@ -105,9 +105,9 @@ export default function FinancePage() {
         add={{ label: "สร้างค่าใช้จ่าย", onClick: () => setEditing("new") }}
         onEdit={setEditing} canEdit={(r) => r.source === "Manual"}
         toolbar={<>
-          <Dropdown title="หมวดหมู่" value={category} onChange={setCategory} className="min-w-48"
+          <Dropdown title="หมวดหมู่" value={category} onChange={setCategory} className="min-w-30"
             options={[{ value: "", label: "ทั้งหมด" }, ...categories.map((c) => ({ value: c.name, label: c.name }))]} />
-          <Dropdown title="ยอดเงิน" value={kind} onChange={setKind} options={kinds} className="min-w-44" />
+          <Dropdown title="ยอดเงิน" value={kind} onChange={setKind} options={kinds} className="min-w-30" />
           {dateBox("เริ่มต้น", from, setFrom)}
           {dateBox("สิ้นสุด", to, setTo)}
         </>}

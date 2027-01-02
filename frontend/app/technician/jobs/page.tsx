@@ -11,6 +11,8 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import { fetchAll } from "@/lib/fetchAll";
 import { useToday } from "@/lib/useToday";
 
+const statusOrder = ["InProgress", "Pending", "Problem", "Completed", "Draft"];
+
 /** The calendar comes back with ?date=. useSearchParams needs its own Suspense. */
 function DateFromLink({ onDate }: { onDate: (date: string) => void }) {
   const date = useSearchParams().get("date");
@@ -38,7 +40,10 @@ export default function TechnicianJobsPage() {
 
   const shown = (jobs ?? [])
     .filter((j) => j.scheduledDate === day && (!status || stateOf(j) === status))
-    .sort(byAppointment(1));
+    // All: grouped by status, earliest first. One status: by time, and finished jobs latest first.
+    .sort((a, b) => status
+      ? byAppointment(status === "Completed" ? -1 : 1)(a, b)
+      : statusOrder.indexOf(stateOf(a)) - statusOrder.indexOf(stateOf(b)) || byAppointment(1)(a, b));
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">

@@ -50,6 +50,11 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("bank_code");
 
+                    b.Property<string>("CardUrl")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("card_url");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -89,6 +94,11 @@ namespace AunjaiOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("qr_url");
+
+                    b.Property<string>("StampUrl")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("stamp_url");
 
                     b.Property<string>("TaxId")
                         .HasMaxLength(200)

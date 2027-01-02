@@ -1,4 +1,4 @@
-import { BadgeDollarSign, ClipboardList, Contact, HardHat, LayoutDashboard, Medal, User, Wallet, Wrench } from "lucide-react";
+import { BadgeDollarSign, Settings, Contact, HardHat, LayoutDashboard, Medal, User, Wallet, Wrench } from "lucide-react";
 
 export const officeNav = [
   { href: "/jobs", label: "จัดการงานบริการ", icon: Wrench },
@@ -8,7 +8,7 @@ export const officeNav = [
   { href: "/dashboard", label: "แดชบอร์ดภาพรวม", icon: LayoutDashboard },
   { href: "/finance", label: "บัญชีค่าใช้จ่าย", icon: Wallet },
   { href: "/customers", label: "ฐานข้อมูลลูกค้า", icon: Contact },
-  { href: "/settings", label: "ตั้งค่าข้อมูลระบบ", icon: ClipboardList },
+  { href: "/settings", label: "ตั้งค่าข้อมูลระบบ", icon: Settings },
 ];
 
 export const technicianNav = [

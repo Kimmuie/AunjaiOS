@@ -96,51 +96,51 @@ The platform provides comprehensive tools for managing service workflows, coordi
 <table>
 <tr>
 <td align="center" width="50%">
-<img src="./docs/AJ1.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR1.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Service Job Management</b>
 </td>
 <td align="center" width="50%">
-<img src="./docs/AJ2.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR2.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Service Job Calendar</b>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%">
-<img src="./docs/AJ3.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR3.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Quotation & Receipt Editor</b>
 </td>
 <td align="center" width="50%">
-<img src="./docs/AJ4.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR4.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Technician & Team Management</b>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%">
-<img src="./docs/AJ5.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR5.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Commission & Expense Approval</b>
 </td>
 <td align="center" width="50%">
-<img src="./docs/AJ6.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR6.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Promotion & Loyalty Program</b>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%">
-<img src="./docs/AJ7.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR7.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Operational Dashboard</b>
 </td>
 <td align="center" width="50%">
-<img src="./docs/AJ8.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR8.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Revenue & Expense Management</b>
 </td>
 </tr>
 <tr>
 <td align="center" width="50%">
-<img src="./docs/AJ9.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR9.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Customer Database</b>
 </td>
 <td align="center" width="50%">
-<img src="./docs/AJ10.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
+<img src="./docs/SR10.png" width="100%" height="260" style="object-fit: cover; object-position: top;"/>
 <br><b>Data Settings & Pricing Matrix</b>
 </td>
 </tr>

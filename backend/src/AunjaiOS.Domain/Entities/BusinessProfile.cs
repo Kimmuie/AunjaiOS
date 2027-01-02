@@ -12,6 +12,8 @@ public class BusinessProfile : BaseEntity
     public string? Phone { get; set; }
     public string? LineId { get; set; }
     public string? LogoUrl { get; set; }
+    public string? StampUrl { get; set; }  // picture on the stamp and reward boxes; null = plain yellow
+    public string? CardUrl { get; set; }   // stamp card background; null = the built-in picture
 
     // Printed on the receipt
     public string? BankCode { get; set; }

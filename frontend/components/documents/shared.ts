@@ -22,6 +22,8 @@ export type BusinessProfile = {
   customerType: CustomerType; name: string; address: string | null; taxId: string | null; phone: string | null; lineId: string | null;
   logoUrl: string | null; bankCode: string | null; accountName: string | null; accountNumber: string | null;
   qrUrl: string | null;
+  cardUrl: string | null; // stamp card background
+  stampUrl: string | null; // picture on the stamp and reward boxes
 };
 
 // `color` is the bank's own brand colour, so it is not part of the app theme.
@@ -34,6 +36,10 @@ export const banks: Record<string, { name: string; color: string }> = {
   TTB: { name: "ทหารไทยธนชาต", color: "#0b1849" },
   GSB: { name: "ออมสิน", color: "#c2186b" },
 };
+
+/** The stamp card has a built-in background until another one is uploaded. */
+export const cardOf = (p: BusinessProfile | undefined, type: CustomerType) =>
+  p?.cardUrl ?? (type === "Company" ? "/card-company.jpg" : "/card-individual.jpg");
 
 /** The shop (individual customers) has the app logo until another one is uploaded. */
 export const logoOf = (p: BusinessProfile) => p.logoUrl ?? (p.customerType === "Individual" ? "/logo.png" : null);

@@ -39,8 +39,8 @@ const sorts: { value: string; label: string; compare: (a: Job, b: Job) => number
   { value: "time-desc", label: "เวลานัดหมาย (หลังไปก่อน)", compare: byAppointment(-1) },
   { value: "warranty-asc", label: "ประกันหมด (ใกล้สุดก่อน)", compare: byDate(warrantyEnd, 1) },
   { value: "warranty-desc", label: "ประกันหมด (ไกลสุดก่อน)", compare: byDate(warrantyEnd, -1) },
-  { value: "due-asc", label: "กำหนดการ (ใกล้สุดก่อน)", compare: byDate((j) => j.nextServiceDate, 1) },
-  { value: "due-desc", label: "กำหนดการ (ไกลสุดก่อน)", compare: byDate((j) => j.nextServiceDate, -1) },
+  { value: "due-asc", label: "กำหนดการอีกครั้ง (ใกล้สุดก่อน)", compare: byDate((j) => j.nextServiceDate, 1) },
+  { value: "due-desc", label: "กำหนดการอีกครั้ง (ไกลสุดก่อน)", compare: byDate((j) => j.nextServiceDate, -1) },
 ];
 
 /** A link such as /jobs?search=name (from the customer page). useSearchParams needs its own Suspense. */

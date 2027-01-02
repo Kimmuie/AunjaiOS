@@ -11,12 +11,13 @@ type Props = {
   onChange: (selected: string[]) => void;
   multiple?: boolean; // false = pick one and close
   visible?: number; // rows shown before the list scrolls
+  limit?: number; // most rows drawn at once; long lists are reached by searching
   placeholder?: string;
   emptyText?: string;
 };
 
 /** Small searchable list that floats under its button. */
-export function Picker({ trigger, options, selected, onChange, multiple = false, visible = 6,
+export function Picker({ trigger, options, selected, onChange, multiple = false, visible = 6, limit,
   placeholder = "ค้นหา", emptyText = "ไม่พบรายการ" }: Props) {
   const id = useId();
   const button = useRef<HTMLSpanElement>(null);
@@ -62,7 +63,7 @@ export function Picker({ trigger, options, selected, onChange, multiple = false,
             className="w-full bg-transparent py-2 text-sm outline-none" />
         </label>
         <ul className="mt-2 overflow-y-auto" style={{ maxHeight: `${visible * 2}rem` }}>
-          {found.map((o) => (
+          {found.slice(0, limit).map((o) => (
             <li key={o.value}>
               <label className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-soft">
                 <input type="checkbox" checked={selected.includes(o.value)} onChange={() => pick(o.value)}
@@ -74,6 +75,7 @@ export function Picker({ trigger, options, selected, onChange, multiple = false,
               </label>
             </li>
           ))}
+          {limit && found.length > limit && <li className="py-2 text-center text-xs text-muted">แสดง {limit} จาก {found.length.toLocaleString()} รายการ พิมพ์เพื่อค้นหา</li>}
           {found.length === 0 && <li className="py-3 text-center text-sm text-muted">{emptyText}</li>}
         </ul>
       </div>

@@ -3,7 +3,8 @@ namespace AunjaiOS.Application.Documents;
 /// Used both ways: the same fields are read and saved.
 public record BusinessProfileDto(
     CustomerType CustomerType, string Name, string? Address, string? TaxId, string? Phone, string? LineId,
-    string? LogoUrl, string? BankCode, string? AccountName, string? AccountNumber, string? QrUrl);
+    string? LogoUrl, string? BankCode, string? AccountName, string? AccountNumber, string? QrUrl,
+    string? CardUrl, string? StampUrl);
 
 public record NotePresetDto(Guid Id, string Text, NoteColor Color);
 public record NotePresetRequest(string Text, NoteColor Color);

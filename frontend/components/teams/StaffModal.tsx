@@ -22,7 +22,7 @@ const days = [
 export function StaffModal({ person, expenses, onClose, onSaved }: Props) {
   const [role, setRole] = useState(person.role);
   const [rows, setRows] = useState<Row[]>(() => expenses.map((e) =>
-    ({ key: crypto.randomUUID(), name: e.name, payDay: String(e.payDay), amount: String(e.amount) })));
+    ({ key: String(Math.random()), name: e.name, payDay: String(e.payDay), amount: String(e.amount) })));
   const [busy, setBusy] = useState(false);
 
   async function save(e: React.FormEvent) {
@@ -64,7 +64,7 @@ export function StaffModal({ person, expenses, onClose, onSaved }: Props) {
               options={toOptions(roles).filter((o) => o.value !== "Owner")} />
           </div>
           <RowList icon={CircleDollarSign} title="ค่าใช้จ่ายรายเดือน" rows={rows} onChange={setRows}
-            create={() => ({ key: crypto.randomUUID(), name: "", payDay: "15", amount: "" })}>
+            create={() => ({ key: String(Math.random()), name: "", payDay: "15", amount: "" })}>
             {(row, update) => (
               <div className="grid gap-3 sm:grid-cols-3">
                 <TextField label="ชื่อรายการ" required maxLength={200} value={row.name} onChange={(e) => update({ name: e.target.value })} />

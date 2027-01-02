@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { banks, logoOf, noteColors, type BusinessProfile, type CustomerType, type NoteColor, type NotePreset } from "@/components/documents/shared";
+import { banks, cardOf, logoOf, noteColors, type BusinessProfile, type CustomerType, type NoteColor, type NotePreset } from "@/components/documents/shared";
 import { Choices } from "@/components/jobs/Choices";
 import { toast } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
@@ -11,7 +11,7 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import { FormModal } from "@/components/ui/FormModal";
 import { TextField } from "@/components/ui/TextField";
 import { authed } from "@/lib/session";
-import { Plus, SquareText, Landmark, CircleUserRound } from "lucide-react";
+import { Plus, SquareText, Landmark, CircleUserRound, CreditCard } from "lucide-react";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 
 const PROFILES = "/settings/documents/profiles";
@@ -45,7 +45,7 @@ export function DocumentSettings() {
       if (!body.name.trim()) { toast("กรุณากรอกชื่อ จึงจะบันทึกได้"); continue; }
       queue.current = queue.current
         .then(() => authed(PROFILES, { method: "PUT", body: JSON.stringify(body) }))
-        // .then(() => toast("บันทึกแล้ว"), fail);
+        .then(() => {}, fail); // quiet when saved; a failed save is shown and does not block the next one
     }
     dirty.current.clear();
   }
@@ -62,7 +62,7 @@ export function DocumentSettings() {
   // Leaving the tab or page saves whatever is still waiting.
   useEffect(() => () => flush(), []); // eslint-disable-line react-hooks/exhaustive-deps -- flush reads only refs
 
-  async function pickImage(key: "logoUrl" | "qrUrl", file?: File) {
+  async function pickImage(key: "logoUrl" | "qrUrl" | "cardUrl" | "stampUrl", file?: File) {
     if (!file) return;
     const body = new FormData();
     body.append("file", file);
@@ -89,11 +89,11 @@ export function DocumentSettings() {
     <TextField label={label} required={required} value={profile?.[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} />
   );
 
-  const imageBox = (key: "logoUrl" | "qrUrl", label: string, src: string | null) => (
+  const imageBox = (key: "logoUrl" | "qrUrl" | "cardUrl" | "stampUrl", label: string, src: string | null, shape = "min-h-44 flex-1") => (
     <div className="flex flex-col text-sm font-semibold text-muted">
       {label}
-      <label className="relative mt-1 block min-h-44 flex-1 cursor-pointer overflow-hidden rounded-lg border border-line bg-page">
-        <img src={src ?? "/empty_image.jpg"} alt={label} className="absolute inset-0 size-full object-contain p-3" />
+      <label className={`relative mt-1 block cursor-pointer overflow-hidden rounded-lg border border-line bg-page ${shape}`}>
+        <img src={src ?? "/empty_image.jpg"} alt={label} className={`absolute inset-0 size-full object-contain ${key === "cardUrl" ? "" : "p-3"}`} />
         <input type="file" accept="image/jpeg,image/png" className="sr-only"
           onChange={(e) => { pickImage(key, e.target.files?.[0]); e.target.value = ""; }} />
         <span className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-full border-2 border-page bg-yellow text-navy shadow">
@@ -138,6 +138,12 @@ export function DocumentSettings() {
               {field("accountName", "ชื่อบัญชี")}
               {field("accountNumber", "เลขที่บัญชี")}
             </div>
+          </div>
+
+          <SectionTitle icon={CreditCard}>บัตรสะสม</SectionTitle>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {imageBox("cardUrl", "รูปพื้นหลังบัตร (1700 × 925)", cardOf(profile, type), "aspect-[1700/925]")}
+            {imageBox("stampUrl", "รูปกล่องสะสมแต้มและรางวัล", profile.stampUrl, "aspect-[1700/925]")}
           </div>
         </>}
       </div>      

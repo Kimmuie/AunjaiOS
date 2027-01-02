@@ -21,4 +21,9 @@ public record PromotionPreviewItem(ServiceTierType Type, int Qty, decimal UnitPr
 public record PromotionPreviewRequest(string? Phone, DateOnly Date, Guid? JobId, List<PromotionPreviewItem>? Items, decimal OtherCharges);
 public record CustomerCardDto(Guid CustomerId, string HolderCode, Guid PromotionId, string Name, int Stamps, int Goal);
 
+/// One stamp card as a technician sees it after a job.
+public record JobStampCardDto(
+    Guid PromotionId, string Name, int Stamps, int Goal, decimal Discount, string Note, DateOnly EndDate,
+    string Code, string CustomerName, string Address, CustomerType Type);
+
 public record PromotionDiscountDto(string Name, decimal Amount);

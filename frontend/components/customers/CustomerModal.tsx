@@ -38,7 +38,7 @@ export function CustomerModal({ customer: c, nextCode, onClose, onSaved }: Props
     setRows((list) => {
       const linked = list.find((r) => r.fromCompany);
       if (!linked)
-        return value ? [...list, { key: crypto.randomUUID(), address: value, url: mapsUrl(value), fromCompany: true }] : list;
+        return value ? [...list, { key: String(Math.random()), address: value, url: mapsUrl(value), fromCompany: true }] : list;
       if (!value && !linked.id) return list.filter((r) => r !== linked);
       return list.map((r) => (r === linked ? withAddress(r, value) : r));
     });
@@ -125,7 +125,7 @@ export function CustomerModal({ customer: c, nextCode, onClose, onSaved }: Props
               <TextField label="เบอร์โทรศัพท์ติดต่อ" type="tel" required value={form.contactPhone} onChange={(e) => set({ contactPhone: e.target.value })} />
             </div>
           </div>
-          <RowList icon={Map} title="ข้อมูลสถานที่" rows={rows} onChange={setRows} create={(): Row => ({ key: crypto.randomUUID(), address: "", url: "" })}>
+          <RowList icon={Map} title="ข้อมูลสถานที่" rows={rows} onChange={setRows} create={(): Row => ({ key: String(Math.random()), address: "", url: "" })}>
             {(row, update) => (
               <div className="grid gap-3 lg:grid-cols-2">
                 <div className="space-y-3">

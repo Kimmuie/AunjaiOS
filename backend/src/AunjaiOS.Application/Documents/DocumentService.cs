@@ -21,7 +21,7 @@ public class DocumentService : IDocumentService
             .Select(type => saved.FirstOrDefault(p => p.CustomerType == type) is { } p
                 ? ToDto(p)
                 : new BusinessProfileDto(type, type == CustomerType.Individual ? ShopName : "",
-                    null, null, null, null, null, null, null, null, null))
+                    null, null, null, null, null, null, null, null, null, null, null))
             .ToList();
     }
 
@@ -35,6 +35,14 @@ public class DocumentService : IDocumentService
         var qr = Check.Optional(r.QrUrl, 200, "QR");
         if (qr is not null && !qr.StartsWith("/api/avatars/"))
             throw new BadRequestException("QR image is not valid.");
+
+        var card = Check.Optional(r.CardUrl, 200, "Card");
+        if (card is not null && !card.StartsWith("/api/avatars/"))
+            throw new BadRequestException("Card image is not valid.");
+
+        var stamp = Check.Optional(r.StampUrl, 200, "Stamp picture");
+        if (stamp is not null && !stamp.StartsWith("/api/avatars/"))
+            throw new BadRequestException("Stamp picture is not valid.");
 
         var profile = await _db.BusinessProfiles.FirstOrDefaultAsync(p => p.CustomerType == r.CustomerType, ct);
         if (profile is null)
@@ -54,6 +62,8 @@ public class DocumentService : IDocumentService
         profile.AccountNumber = Check.Optional(r.AccountNumber, 30, "Account number");
 
         profile.QrUrl = qr;
+        profile.CardUrl = card;
+        profile.StampUrl = stamp;
 
         await _db.SaveChangesAsync(ct);
         return ToDto(profile);
@@ -61,7 +71,7 @@ public class DocumentService : IDocumentService
 
     private static BusinessProfileDto ToDto(BusinessProfile p) =>
         new(p.CustomerType, p.Name, p.Address, p.TaxId, p.Phone, p.LineId, p.LogoUrl,
-            p.BankCode, p.AccountName, p.AccountNumber, p.QrUrl);
+            p.BankCode, p.AccountName, p.AccountNumber, p.QrUrl, p.CardUrl, p.StampUrl);
 
     // ------------------------------------------------------------ receipt
 

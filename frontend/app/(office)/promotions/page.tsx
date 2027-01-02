@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { PromotionModal } from "@/components/promotions/PromotionModal";
 import { PromotionViewModal } from "@/components/promotions/PromotionViewModal";
-import { isNewlyExpired, markSeen, promoStatuses, promoTypes, statusOf, type Promotion } from "@/components/promotions/types";
+import { markSeen, promoStatuses, promoTypes, statusOf, type Promotion } from "@/components/promotions/types";
 import { thaiDate } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
 import { DataList } from "@/components/ui/DataList";
@@ -37,15 +37,13 @@ export default function PromotionsPage() {
   const linked = link && promotions.find((p) => p.id === link.id);
 
   useEffect(() => {
-    authed<Promotion[]>("/promotions").then(setPromotions, (e: Error) => toast(e.message));
+    authed<Promotion[]>("/promotions").then((list) => {
+      setPromotions(list);
+      list.forEach(markSeen); // seeing the list (and its หมดอายุ status) clears the sidebar dot
+    }, (e: Error) => toast(e.message));
   }, [version]);
 
-  // Opening a promotion counts as seeing that it expired.
-  useEffect(() => { if (linked) markSeen(linked); }, [linked]);
-  const show = (promotion: Promotion, readOnly = false) => {
-    markSeen(promotion);
-    setOpen({ promotion, readOnly });
-  };
+  const show = (promotion: Promotion, readOnly = false) => setOpen({ promotion, readOnly });
 
   return (
     <div className="space-y-4">
@@ -65,11 +63,7 @@ export default function PromotionsPage() {
           { label: "แก้ไข", icon: Pencil, onClick: () => show(p) },
         ]}
         columns={[
-          { header: "ชื่อโปรโมชั่น", cell: (p) => (
-            <span className="flex items-center gap-2">
-              <b className="font-bold">{p.name}</b>
-              {isNewlyExpired(p) && <span role="img" aria-label="เพิ่งหมดอายุ" className="size-2.5 shrink-0 rounded-full bg-red" />}
-            </span>) },
+          { header: "ชื่อโปรโมชั่น", cell: (p) => <b className="font-bold">{p.name}</b> },
           { header: "รายละเอียดโปรโมชั่น", cell: (p) => (
             <div className="min-w-64 whitespace-normal text-left font-normal">
               <b>{promoTypes[p.promoType]}</b>

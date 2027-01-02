@@ -27,7 +27,7 @@ export type PromotionCustomer = {
   lineId: string | null; facebook: string | null; places: string[];
 };
 export type PromotionUsage = { units: number; amount: number; customers: PromotionCustomer[] };
-// หมดอายุ promotions this browser has already opened. The end date is part of the key,
+// หมดอายุ promotions this browser has already seen. The end date is part of the key,
 // so one that is extended and expires again shows its red dot again.
 const SEEN = "aunjai.seenExpired";
 const seenKey = (p: Promotion) => `${p.id}:${p.endDate}`;

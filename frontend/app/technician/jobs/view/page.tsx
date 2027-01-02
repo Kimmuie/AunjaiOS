@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft, CircleAlert, CircleCheck, ClipboardList, Download, Map, Pencil, Receipt } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, ClipboardList, CreditCard, Download, Map, Pencil, Receipt } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import type { Customer } from "@/components/customers/shared";
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
@@ -42,32 +42,47 @@ function JobView({ id }: { id: string }) {
   const [receipt, setReceipt] = useState<Receipts>();
   const [busy, setBusy] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const [hasCards, setHasCards] = useState(false);
   const today = useToday();
   useSetPageHeader("Job Details", job ? `#${job.jobNumber}` : "กำลังโหลด…", "/technician/jobs");
+
+  const cardsPage = `/technician/jobs/cards?id=${id}`;
+  // An extra: if it fails, the job page still works.
+  const loadCards = () => authed<unknown[]>(`/jobs/${id}/stamp-cards`).then((cards) => cards.length > 0, () => false);
 
   // Runs again each time the page is shown, so it is fresh after editing.
   useEffect(() => {
     const fail = (e: Error) => toast(e.message);
     authed<JobDetail>(`/jobs/${id}`).then(setJob, fail);
     authed<Receipts>(`/jobs/${id}/receipt`).then(setReceipt, fail);
-  }, [id]);
+    loadCards().then(setHasCards);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps -- loadCards only uses id
 
   if (!job) return <Loading />;
 
   async function changeStatus(status: JobStatus) {
     setBusy(true);
+    let saved = false;
     try {
       setJob(await authed<JobDetail>(`/jobs/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) }));
+      saved = true;
     } catch (e) {
       toast((e as Error).message);
     }
     setBusy(false);
+    return saved;
   }
 
   async function finish() {
     if (job!.items.some((i) => i.unitPrice === 0)) return toast("มีรายการที่ยังไม่มีราคา กรุณาแจ้งเจ้าของร้าน");
-    if (await confirmAlert({ title: "ยืนยันว่าเก็บเงินจากลูกค้าครบแล้ว?", description: `${cashText}`, confirmText: "จบงาน" }))
-      await changeStatus("Completed");
+    if (await confirmAlert({ title: "ยืนยันว่าเก็บเงินจากลูกค้าครบแล้ว?", description: `${cashText}`, confirmText: "จบงาน" })) {
+      // A customer who collects stamps: show their cards right after the job is finished.
+      if (await changeStatus("Completed") && await loadCards()) {
+        setHasCards(true);
+        router.push(cardsPage);
+      }
+    }
   }
 
   async function report() {
@@ -122,6 +137,7 @@ function JobView({ id }: { id: string }) {
         {leader && !isToday && (job.status === "Pending" || job.status === "InProgress") &&
           <p className="text-xs text-muted">เริ่มงาน จบงาน หรือรายงานปัญหาได้ในวันนัดหมายเท่านั้น</p>}
       </CustomerCard>
+
 
       <Card className="space-y-3">
         <div className="flex items-center justify-between">

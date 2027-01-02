@@ -20,7 +20,7 @@ const subPages: Record<string, { title: string; subtitle: string; back: string }
   "/technician/team/sop": { title: "Aunjai Tech", subtitle: "มาตรฐานงานบริการ", back: "/technician/team" },
   "/technician/jobs/calendar": { title: "Calendar View", subtitle: "ปฏิทินงาน", back: "/technician/jobs" },
 };
-const SEEN_EDITS = "aunjai.seenEdits"; // leader edits this browser has already shown
+const SEEN_JOBS = "aunjai.seenEdits"; // problems and leader edits this browser has already shown
 const COLLAPSED = "aunjai.sidebar";
 
 /** localStorage can be blocked, and does not exist while the server renders. */
@@ -55,11 +55,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const ignore = () => {}; // a failed check keeps the last answer
 
     function check() {
-      // Service: a problem today, or a leader's edit not seen yet. Opening the page counts as seeing it.
-      authed<{ hasProblem: boolean; edits: string[] }>(`/jobs/alerts?date=${today()}`).then((r) => {
-        if (pathname === "/jobs") store(SEEN_EDITS, JSON.stringify(r.edits));
-        const seen: string[] = JSON.parse(stored(SEEN_EDITS) ?? "[]");
-        show("/jobs", r.hasProblem || (pathname !== "/jobs" && r.edits.some((key) => !seen.includes(key))));
+      // Service: a problem today or a leader's edit not seen yet. Opening the page counts as seeing it.
+      authed<{ problems: string[]; edits: string[] }>(`/jobs/alerts?date=${today()}`).then((r) => {
+        const keys = [...r.problems, ...r.edits];
+        if (pathname === "/jobs") store(SEEN_JOBS, JSON.stringify(keys));
+        const seen: string[] = JSON.parse(stored(SEEN_JOBS) ?? "[]");
+        show("/jobs", pathname !== "/jobs" && keys.some((key) => !seen.includes(key)));
       }, ignore);
       // Teams: somebody is waiting to be checked (รอตรวจสอบ).
       authed<{ totalCount: number }>("/users?role=Awaiting&pageSize=1").then((r) => show("/teams", r.totalCount > 0), ignore);
