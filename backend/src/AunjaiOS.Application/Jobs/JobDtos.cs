@@ -47,7 +47,7 @@ public record JobListDto(
     DateOnly ScheduledDate, string? TimeSlot,
     JobStatus Status, DraftStatus DraftStatus, decimal TotalAmount,
     IReadOnlyList<JobSummaryItemDto> Items, string CustomerPhone, string? TeamName,
-    IReadOnlyList<JobSummaryAdjustmentDto> Adjustments, string? LineId, string? Facebook)
+    IReadOnlyList<JobSummaryAdjustmentDto> Adjustments, string? LineId, string? Facebook, string CustomerCode)
 {
     public IReadOnlyList<WarrantyDto> Warranties { get; init; } = [];
     // public int? ScheduleMonths { get; init; }        // null = no repeat service

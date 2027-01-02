@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- the logo is printed, so it must load right away */
 import { MessageSquareText, Phone } from "lucide-react";
+import { useState } from "react";
 import type { Customer } from "@/components/customers/shared";
 import { describe, type JobDetail } from "@/components/jobs/types";
 import { banks, documentTitles, logoOf, noteColors, type BusinessProfile, type DocumentKind, type Note } from "./shared";
@@ -9,6 +10,13 @@ export const SHEET_WIDTH = 794; // A4 at 96 dpi: 794 x 1123 pixels
 const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 type Props = { kind: DocumentKind; job: JobDetail; customer: Pick<Customer, "type" | "name" | "taxId" | "companyAddress" | "contactPhone">; seller: BusinessProfile; notes: Note[] };
+
+/** public/kbank.jpg, public/scb.jpg and so on. The coloured box with the code shows when there is no picture. */
+function BankLogo({ code, color }: { code: string; color: string }) {
+  const [missing, setMissing] = useState(false);
+  if (missing) return <span style={{ background: color }} className="flex size-12 shrink-0 items-center justify-center rounded text-xs font-bold text-white">{code}</span>;
+  return <img src={`/${code.toLowerCase()}.jpg`} alt={code} onError={() => setMissing(true)} className="size-12 shrink-0 rounded object-contain" />;
+}
 
 export function DocumentSheet({ kind, job, customer, seller, notes }: Props) {
   const company = customer.type === "Company";
@@ -128,7 +136,7 @@ export function DocumentSheet({ kind, job, customer, seller, notes }: Props) {
         <footer className="mt-10 flex break-inside-avoid items-end justify-between gap-8">
           {seller.accountNumber ? (
             <div className="flex items-center gap-3 rounded-lg border border-line p-3">
-              {bank && <span style={{ background: bank.color }} className="flex size-12 shrink-0 items-center justify-center rounded text-xs font-bold text-white">{seller.bankCode}</span>}
+              {bank && <BankLogo key={seller.bankCode} code={seller.bankCode!} color={bank.color} />}
               <div>
                 <p>โอนเงินผ่านธนาคาร ชื่อ {seller.accountName}</p>
                 <p className="text-sm font-bold text-navy">{bank?.name} เลขที่บัญชี {seller.accountNumber}</p>

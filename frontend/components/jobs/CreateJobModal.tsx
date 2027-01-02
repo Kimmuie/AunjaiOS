@@ -203,7 +203,8 @@ export function CreateJobModal({ job, customers, teams, onClose, onSaved }: Prop
               options={customers.flatMap((c) => c.places.map((p) => ({
                 value: `${c.id}|${p.id}`,
                 label: c.name,
-                detail: [typeLabel[c.type], `โทร: ${c.contactPhone}`, c.lineId && `LINE: ${c.lineId}`,
+                code: c.code,
+                detail: [`รหัส: ${c.code}`, typeLabel[c.type], `โทร: ${c.contactPhone}`, c.lineId && `LINE: ${c.lineId}`,
                   c.facebook && `FB: ${c.facebook}`, `ที่อยู่ติดตั้ง: ${p.placeName}`].filter((line): line is string => !!line),
               })))} />
           </div>

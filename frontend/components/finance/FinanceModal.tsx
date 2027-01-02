@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { autoItems, type Category, type FinanceRow, type Item } from "@/components/finance/types";
+import { autoItems, pillOf, type Category, type FinanceRow, type Item } from "@/components/finance/types";
 import { today } from "@/components/jobs/types";
 import { confirmAlert, toast } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Modal } from "@/components/ui/Modal";
+import { Pill } from "@/components/ui/Pill";
 import { TextField } from "@/components/ui/TextField";
 import { authed } from "@/lib/session";
 
@@ -19,13 +20,15 @@ type Props = {
 };
 
 export function FinanceModal({ row, categories, items, onClose, onSaved }: Props) {
-  const [categoryId, setCategoryId] = useState(row?.categoryId ?? "");
   const [itemId, setItemId] = useState(row?.itemId ?? "");
   const [note, setNote] = useState(row?.note ?? "");
   const [amount, setAmount] = useState(row ? String(row.amount) : "");
   const [date, setDate] = useState(row?.date ?? today);
   const [busy, setBusy] = useState(false);
-  const choices = items.filter((i) => i.categoryId === categoryId && !autoItems.includes(i.name));
+  // Every item of every หมวดหมู่, grouped in the same order as the categories.
+  const choices = categories.flatMap((category) => items
+    .filter((item) => item.categoryId === category.id && !autoItems.includes(item.name))
+    .map((item) => ({ item, category })));
 
   async function send(path: string, options: RequestInit, done: string) {
     setBusy(true);
@@ -43,6 +46,7 @@ export function FinanceModal({ row, categories, items, onClose, onSaved }: Props
   function save(e: React.FormEvent) {
     e.preventDefault();
     const value = Number(amount.replaceAll(",", ""));
+    const categoryId = items.find((i) => i.id === itemId)?.categoryId; // the item decides the หมวดหมู่
     if (!categoryId || !itemId || !date) return toast("กรุณากรอกข้อมูลให้ครบ");
     if (!Number.isFinite(value) || value === 0) return toast("กรุณากรอกยอดเงินเป็นตัวเลข");
     send(row ? `/finance/${row.id}` : "/finance", {
@@ -60,21 +64,14 @@ export function FinanceModal({ row, categories, items, onClose, onSaved }: Props
     <Modal title={row ? "แก้ไขค่าใช้จ่าย" : "สร้างค่าใช้จ่าย"} showClose onClose={onClose}>
       <form onSubmit={save} noValidate>
         <div className="space-y-4 p-6">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="text-sm font-semibold text-muted">
-              หมวดหมู่ <span className="text-red-text">*</span>
-              <Dropdown size="md" className="mt-1" value={categoryId}
-                options={categories.map((c) => ({ value: c.id, label: c.name }))}
-                onChange={(v) => { setCategoryId(v); if (v !== categoryId) setItemId(""); }} />
-            </div>
-            <div className="text-sm font-semibold text-muted">
-              รายการ <span className="text-red-text">*</span>
-              <Dropdown size="md" className="mt-1" value={itemId} onChange={setItemId}
-                options={choices.map((i) => ({ value: i.id, label: i.name }))} />
-              {categoryId && choices.length === 0 && (
-                <p className="mt-1 text-xs font-normal">หมวดหมู่นี้ยังไม่มีรายการ เพิ่มได้ที่การตั้งค่า แท็บบัญชี</p>
-              )}
-            </div>
+          <div className="text-sm font-semibold text-muted">
+            รายการ <span className="text-red-text">*</span>
+            <Dropdown size="md" className="mt-1" value={itemId} onChange={setItemId}
+              options={choices.map(({ item, category }) => ({ value: item.id, label: item.name,
+                extra: <Pill label={category.name} color={pillOf(category.color)} /> }))} />
+            {items.length > 0 && choices.length === 0 && (
+              <p className="mt-1 text-xs font-normal">ยังไม่มีรายการ เพิ่มได้ที่การตั้งค่า แท็บบัญชี</p>
+            )}
           </div>
           <TextField label="หมายเหตุ" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           <div>

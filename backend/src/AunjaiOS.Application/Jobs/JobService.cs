@@ -57,7 +57,8 @@ public class JobService : IJobService
                     .Select(a => new JobSummaryAdjustmentDto(a.AdjType, a.Description, a.Qty, a.Amount))
                     .ToList(),
                 j.Customer.LineId,
-                j.Customer.Facebook))
+                j.Customer.Facebook,
+                j.Customer.Code))
             .ToPagedAsync(q.Page, q.PageSize, ct);
 
         var changes = await ChangesAsync(page.Items.Select(j => j.Id).ToList(), ct);

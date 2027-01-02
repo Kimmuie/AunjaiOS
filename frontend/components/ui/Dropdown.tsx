@@ -4,7 +4,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
-export type Option = { value: string; label: string };
+export type Option = { value: string; label: string; extra?: React.ReactNode }; // extra = shown on the right
 
 type Props = {
   options: Option[];
@@ -67,6 +67,7 @@ export function Dropdown({ options, title, value, defaultValue, onChange, name, 
           {title && <span className="text-muted">{title}: </span>}
           {selected?.label ?? "\u00a0"}
         </span>
+        {selected?.extra && <span className="ml-auto shrink-0">{selected.extra}</span>}
         <ChevronDown size={16} className={cn("shrink-0 transition-transform duration-200", open && "rotate-180")} />
       </button>
       {open && (
@@ -77,8 +78,11 @@ export function Dropdown({ options, title, value, defaultValue, onChange, name, 
               <button type="button" role="option" aria-selected={o.value === current} onClick={() => choose(o.value)}
                 className={cn("flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-left hover:bg-soft focus:bg-soft",
                   o.value === current && "font-bold")}>
-                {o.label}
-                {o.value === current && <Check size={14} />}
+                <span>{o.label}</span>
+                <span className="flex shrink-0 items-center gap-2">
+                  {o.extra}
+                  {o.value === current && <Check size={14} />}
+                </span>
               </button>
             </li>
           ))}

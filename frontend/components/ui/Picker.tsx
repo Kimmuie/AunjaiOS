@@ -3,10 +3,12 @@
 import { Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { searchRank } from "@/lib/searchRank";
 
 type Props = {
   trigger: React.ReactNode; // what is on the button
-  options: { value: string; label: string; detail?: string[] }[]; // detail = small lines under the label
+  // detail = small lines under the label. code = another main text, ranked as high as the label.
+  options: { value: string; label: string; code?: string; detail?: string[] }[];
   selected: string[];
   onChange: (selected: string[]) => void;
   multiple?: boolean; // false = pick one and close
@@ -24,7 +26,10 @@ export function Picker({ trigger, options, selected, onChange, multiple = false,
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const found = options.filter((o) => [o.label, ...(o.detail ?? [])].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const rank = (o: Props["options"][number]) => searchRank(search, o.label, o.code);
+  const found = options
+    .filter((o) => [o.label, o.code, ...(o.detail ?? [])].join(" ").toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => rank(a) - rank(b)); // matching names first, then matches in the other lines
 
   // Place the panel under the button, or above it when there is no room below.
   useEffect(() => {

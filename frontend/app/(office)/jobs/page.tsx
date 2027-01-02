@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarDays, List, Plus, Search, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { Customer } from "@/components/customers/shared";
@@ -19,6 +20,7 @@ import { Pill } from "@/components/ui/Pill";
 import { authed } from "@/lib/session";
 import { EditedBadge } from "@/components/jobs/EditedBadge";
 import { fetchAll } from "@/lib/fetchAll";
+import { searchRank } from "@/lib/searchRank";
 import { useToday } from "@/lib/useToday";
 
 /** The API sends at most 100 rows per page, so keep asking until we have them all. */
@@ -44,7 +46,7 @@ const sorts: { value: string; label: string; compare: (a: Job, b: Job) => number
   { value: "due-desc", label: "กำหนดการอีกครั้ง (ไกลสุดก่อน)", compare: byDate((j) => j.nextServiceDate, -1) },
 ];
 
-/** A link such as /jobs?search=name (from the customer page). useSearchParams needs its own Suspense. */
+/** A link such as /jobs?search=CUS-000001 (from the customer page). useSearchParams needs its own Suspense. */
 function SearchFromLink({ onSearch }: { onSearch: (text: string) => void }) {
   const text = useSearchParams().get("search");
   useEffect(() => {
@@ -101,13 +103,15 @@ export default function JobsPage() {
     (kind) => router.push(`/jobs/document?job=${id}&kind=${kind}`));
 
   const found = jobs
-    .filter((j) => `${j.jobNumber ?? ""} ${j.customerName} ${j.customerPhone} ${j.placeName ?? ""} ${j.lineId ?? ""} ${j.facebook ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()))
+    .filter((j) => `${j.jobNumber ?? ""} ${j.customerCode ?? ""} ${j.customerName} ${j.customerPhone} ${j.placeName ?? ""} ${j.lineId ?? ""} ${j.facebook ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()))
     .filter((j) => (!team || j.teamName === team) && (!status || stateOf(j) === status));
   // The list and the number cards follow the date. With no date they show everything.
   const ofDay = jobs.filter((j) => !day || j.scheduledDate === day);
+  const rank = (j: Job) => searchRank(search, j.customerName, j.customerCode, j.jobNumber);
   const rows = found
     .filter((j) => !day || j.scheduledDate === day)
-    .sort(sorts.find((s) => s.value === sort)?.compare);
+    // While searching, matching names (or codes) come before matches in the address and so on.
+    .sort((a, b) => rank(a) - rank(b) || sorts.find((s) => s.value === sort)!.compare(a, b));
 
   const cards = [
     { label: "งานบริการทั้งหมด", count: ofDay.length, color: "" },
@@ -175,8 +179,9 @@ export default function JobsPage() {
             { header: "รหัสงาน", cell: (j) => ( <div className="flex flex-col items-start gap-1">{j.jobNumber ? `#${j.jobNumber}` : "Draft"} <EditedBadge changes={j.changes} /></div>) },
             { header: "ข้อมูลลูกค้า", cell: (j) => (
               <div className="w-40 whitespace-normal text-left font-normal">
-                <b>{j.customerName}</b>
+                <Link href={`/customers?search=${encodeURIComponent(j.customerCode)}`} className="font-bold underline underline-offset-4">{j.customerName}</Link>
                 <p className="text-muted">{j.placeName}</p>
+                <p className="text-muted">รหัส: #{j.customerCode}</p>
                 <p className="text-muted">โทร: {j.customerPhone}</p>
                 {j.lineId && <p className="text-muted">LINE: {j.lineId}</p>}
                 {j.facebook && <p className="text-muted">FB: {j.facebook}</p>}

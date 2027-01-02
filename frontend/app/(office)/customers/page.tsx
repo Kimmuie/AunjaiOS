@@ -121,7 +121,7 @@ export default function CustomersPage() {
             </ul>) },
           { header: "ประวัติบริการ", cell: (c) => (
             <div className="flex flex-col items-center gap-1">
-              <Link className={linkPill} href={`/jobs?search=${encodeURIComponent(c.name)}`}>{c.serviceCount} ครั้ง</Link>
+              <Link className={linkPill} href={`/jobs?search=${encodeURIComponent(c.code)}`}>{c.serviceCount} ครั้ง</Link>
               {c.nextServiceDate && (
                 <p className={`text-xs font-normal ${daysUntil(c.nextServiceDate) <= 0 ? "font-semibold text-red-text" : "text-muted"}`}>
                   {thaiDate(c.nextServiceDate)}<br />{countdown(c.nextServiceDate)}
