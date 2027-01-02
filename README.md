@@ -69,8 +69,8 @@ The platform provides comprehensive tools for managing service workflows, coordi
 </a>
 </td>
 <td width="100">
-<a href="https://github.com/tandpfun/skill-icons#readme" title="PostgreSQL">
-<img src="https://skillicons.dev/icons?i=ros" width="48"/>
+<a href="https://github.com/tandpfun/skill-icons#readme" title="Netlify">
+<img src="https://skillicons.dev/icons?i=netlify" width="48"/>
 </a>
 </td>
 <td width="100">
@@ -86,7 +86,7 @@ The platform provides comprehensive tools for managing service workflows, coordi
 <td>ASP.NET Core</td>
 <td>PostgreSQL</td>
 <td>C#</td>
-<td>Entity Framework Core</td>
+<td>Netlify</td>
 <td>RESTful API</td>
 </tr>
 </table>
