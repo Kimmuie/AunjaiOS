@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { byAppointment, states, stateOf, thaiDate, today, type Job } from "@/components/jobs/types";
 import { JobCard } from "@/components/technician/JobCard";
 import { toast } from "@/components/ui/Alert";
+import { useJobChanges } from "@/lib/useJobChanges";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { fetchAll } from "@/lib/fetchAll";
 import { useToday } from "@/lib/useToday";
@@ -37,6 +38,7 @@ export default function TechnicianJobsPage() {
   useEffect(() => {
     fetchAll<Job>("/jobs").then(setJobs, (e: Error) => toast(e.message));
   }, []);
+  useJobChanges(() => { fetchAll<Job>("/jobs").then(setJobs, () => {}); });
 
   const shown = (jobs ?? [])
     .filter((j) => j.scheduledDate === day && (!status || stateOf(j) === status))

@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { MonthCalendar } from "@/components/jobs/MonthCalendar";
 import { today, type Job } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
+import { useJobChanges } from "@/lib/useJobChanges";
 import { fetchAll } from "@/lib/fetchAll";
 
 /** Tapping a day goes back to the list, showing that day. */
@@ -23,6 +24,7 @@ export default function TechnicianCalendarPage() {
   useEffect(() => {
     fetchAll<Job>("/jobs").then(setJobs, (e: Error) => toast(e.message));
   }, []);
+  useJobChanges(() => { fetchAll<Job>("/jobs").then(setJobs, () => {}); });
 
   return (
     // -m cancels the page padding, so the grid touches the screen edges like the design

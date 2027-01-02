@@ -21,6 +21,19 @@ public class JobService : IJobService
 
     // ------------------------------------------------------------ queries
 
+    /// A few numbers instead of the whole list, so screens can ask often whether anything changed.
+    public async Task<string> VersionAsync(CancellationToken ct)
+    {
+        var jobs = Visible().AsNoTracking();
+        var items = jobs.SelectMany(j => j.Items);
+        var costs = jobs.SelectMany(j => j.CostAdjustments);
+
+        return string.Join('|',
+            await jobs.CountAsync(ct), await jobs.MaxAsync(j => (DateTime?)(j.UpdatedAt ?? j.CreatedAt), ct),
+            await items.CountAsync(ct), await items.MaxAsync(i => (DateTime?)(i.UpdatedAt ?? i.CreatedAt), ct),
+            await costs.CountAsync(ct), await costs.MaxAsync(a => (DateTime?)(a.UpdatedAt ?? a.CreatedAt), ct));
+    }
+
     public async Task<PagedResult<JobListDto>> ListAsync(JobQuery q, CancellationToken ct)
     {
         var query = Visible().AsNoTracking();

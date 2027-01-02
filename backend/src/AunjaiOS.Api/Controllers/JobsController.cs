@@ -19,6 +19,10 @@ public class JobsController : ControllerBase
     public async Task<ActionResult<PagedResult<JobListDto>>> List([FromQuery] JobQuery query, CancellationToken ct) =>
         Ok(await _jobs.ListAsync(query, ct));
 
+    [HttpGet("version")]
+    public async Task<IActionResult> Version(CancellationToken ct) =>
+        Ok(new { version = await _jobs.VersionAsync(ct) });
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<JobDetailDto>> Get(Guid id, CancellationToken ct) =>
         Ok(await _jobs.GetAsync(id, ct));

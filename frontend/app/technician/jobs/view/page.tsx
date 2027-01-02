@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { RowList } from "@/components/ui/RowList";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { useJobChanges } from "@/lib/useJobChanges";
 import { useSetPageHeader } from "@/lib/pageHeader";
 import { authed } from "@/lib/session";
 import { useToday } from "@/lib/useToday";
@@ -58,6 +59,9 @@ function JobView({ id }: { id: string }) {
     authed<Receipts>(`/jobs/${id}/receipt`).then(setReceipt, fail);
     loadCards().then(setHasCards);
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps -- loadCards only uses id
+
+  // The office may change this job while it is open.
+  useJobChanges(() => { authed<JobDetail>(`/jobs/${id}`).then(setJob, () => {}); });
 
   if (!job) return <Loading />;
 
@@ -137,7 +141,6 @@ function JobView({ id }: { id: string }) {
         {leader && !isToday && (job.status === "Pending" || job.status === "InProgress") &&
           <p className="text-xs text-muted">เริ่มงาน จบงาน หรือรายงานปัญหาได้ในวันนัดหมายเท่านั้น</p>}
       </CustomerCard>
-
 
       <Card className="space-y-3">
         <div className="flex items-center justify-between">

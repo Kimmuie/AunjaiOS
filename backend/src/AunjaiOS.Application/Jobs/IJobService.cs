@@ -2,6 +2,8 @@ namespace AunjaiOS.Application.Jobs;
 
 public interface IJobService
 {
+    /// Changes whenever a job the user can see is added, changed or removed.
+    Task<string> VersionAsync(CancellationToken ct);
     Task<PagedResult<JobListDto>> ListAsync(JobQuery query, CancellationToken ct);
     Task<JobDetailDto> GetAsync(Guid id, CancellationToken ct);
 

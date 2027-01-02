@@ -10,6 +10,7 @@ import { JobCalendar } from "@/components/jobs/JobCalendar";
 import { ViewJobModal } from "@/components/jobs/ViewJobModal";
 import { baht, byAppointment, byDate, deposit, states, statuses, stateOf, jobActions, summary, warrantyEnd, type Job, type JobDetail } from "@/components/jobs/types";
 import { toast } from "@/components/ui/Alert";
+import { useJobChanges } from "@/lib/useJobChanges";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DataList } from "@/components/ui/DataList";
@@ -89,6 +90,7 @@ export default function JobsPage() {
     fetchAll<Customer>("/customers").then(setCustomers, fail);
     authed<{ id: string; teamName: string }[]>("/teams").then(setTeams, fail);
   }, [version]);
+  useJobChanges(() => { fetchAll<Job>("/jobs").then(setJobs, () => {}); });
 
   const load = (id: string, open: (job: JobDetail) => void) => authed<JobDetail>(`/jobs/${id}`).then(open, (e: Error) => toast(e.message));
   const edit = (job: JobDetail) => {
